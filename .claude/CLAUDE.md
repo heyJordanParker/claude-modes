@@ -10,7 +10,7 @@
 - cmod lists no `rulebook/Rules` provider during `setup` when rulebook starts after Modes, so `src/jobs/rule-modes.ts` lists rulebook's providers again at each `cmod/Providers` `Change`.
 - `tsc` for the mod needs `.claude-plugin/types/`, which `cmod check` writes when it is missing, so CI runs `cmod check .` first. `tests/tsconfig.json` type-checks the tests, which use Bun to start the real program.
 - `bun test` in the root runs the mod against the real program. `bun test` in `cli/` runs the program's own tests.
-- `cmod check` checks the mod. `cmod link` loads this checkout in new Claude Code sessions and builds `claude-modes` into cmod's programs folder.
+- `cmod check` checks the mod. `cmod link` loads this checkout in every Claude Code session, running ones too, and Claude Code asks each open session to turn it on. To try a build in one session, start it with `claude --plugin-dir <checkout>`.
 - `examples/` must load with no problem: `cli/tests/examples.test.ts` loads every file in it.
 
 @../Precedent.md
