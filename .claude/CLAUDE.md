@@ -8,7 +8,7 @@
 - `package.json`'s `cmod` key declares the program, `approve`, and the hotkeys `cmod check` writes from `defineMod`.
 - `types/index.d.ts` copies rulebook's `rulebook/Rules` interface, because Modes does not list rulebook as a dependency. A rule's `metadata.mode` is Modes' key, and rulebook never reads it.
 - cmod lists no `rulebook/Rules` provider during `setup` when rulebook starts after Modes, so `src/jobs/rule-modes.ts` lists rulebook's providers again at each `cmod/Providers` `Change`.
-- `tsc` for the mod needs `.claude-plugin/types/`, which `cmod check` writes when it is missing. `tests/tsconfig.json` type-checks the tests, which import the program's engine.
+- `tsc` for the mod and for `cli/` needs `.claude-plugin/types/`, which `cmod check` writes when it is missing, so CI runs `cmod check .` first. `tests/tsconfig.json` type-checks the tests, which import the program's engine.
 - `bun test` in the root runs the mod against the program's real engine, which `tests/program.ts` hands cmod's test kit as the `modes/Program` provider. `bun test` in `cli/` runs the program's own tests.
 - `cmod check` checks the mod. `cmod link` loads this checkout in new Claude Code sessions and builds `claude-modes` into cmod's programs folder.
 - `examples/` must load with no problem: `cli/tests/examples.test.ts` loads every file in it.

@@ -23,7 +23,7 @@ bunx tsc --noEmit -p cli      # the program's types
 cmod check                    # layout, imports, the bundle, Claude Code's validator, types, lint, and tests
 ```
 
-The mod's own type check needs `.claude-plugin/types/`, which `cmod check` writes when it is missing, so run it once before `tsc` in a fresh clone.
+Both type checks need `.claude-plugin/types/`, which `cmod check` writes when it is missing, so run it before `tsc` in a fresh clone. The program's check needs it too, because `src/protocol.ts` types `modes/Program` on Claude Code's module.
 
 ## Where things go
 

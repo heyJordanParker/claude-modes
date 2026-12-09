@@ -12,18 +12,26 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
+    env:
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.2.21
+          bun-version: 1.4.4
+      - name: Install Claude Code and cmod, which check the mod
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          npm install -g @cmodjs/cli
       - name: Install packages
         run: bun install --frozen-lockfile && bun install --frozen-lockfile --cwd cli
+      - name: Check the mod, which writes Claude Code's types and runs its tests
+        run: cmod check .
       - name: Type-check the program
         run: bunx tsc --noEmit -p cli
       - name: Test the program
         run: bun test --cwd cli
-      - name: Test the mod against the program
-        run: bun test
       - name: Build the program
         run: bun run --cwd cli build

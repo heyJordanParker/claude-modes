@@ -33,7 +33,7 @@ jobs:
       - if: steps.version.outputs.release != 'done'
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.2.21
+          bun-version: 1.4.4
 
       - name: Install Claude Code, cmod, and the packages
         if: steps.version.outputs.release != 'done'
@@ -44,12 +44,12 @@ jobs:
           bun install --frozen-lockfile
           bun install --cwd cli --frozen-lockfile
 
-      - name: Test the program and the mod
+      - name: Check the mod, then type-check and test the program
         if: steps.version.outputs.release != 'done'
         run: |
+          cmod check .
           bunx tsc --noEmit -p cli
           bun test --cwd cli
-          bun test
 
       - name: Release Modes and the claude-modes program on GitHub
         if: steps.version.outputs.release != 'done'
