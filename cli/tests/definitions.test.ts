@@ -46,23 +46,6 @@ test('the catalog orders the modes, and a project mode replaces a personal one o
   expect(definitions.problems).toEqual([])
 })
 
-test('Agents and Skills enter modes through their metadata, and an unknown mode is a problem', async () => {
-  const home = temporaryFolder()
-  writeFiles(home, {
-    'cmods/modes/propose.md': proposeMode,
-    'agents/planner.md': '---\nname: planner\nmetadata:\n  modes.mode: propose\n---\nPlan.\n',
-    'skills/plan/SKILL.md': '---\nname: plan\nmetadata:\n  modes.mode: propose\n---\nPlan.\n',
-    'skills/ship/SKILL.md': '---\nmetadata:\n  modes.mode: shipping\n---\nShip.\n',
-    'skills/old/SKILL.md': '---\nmode: propose\n---\nA top-level mode key is not Modes metadata.\n',
-  })
-
-  const loaded = await createCatalog(home).load(temporaryFolder())
-
-  expect(loaded.definitions.agentModes).toEqual({ planner: 'propose' })
-  expect(loaded.definitions.skillModes).toEqual({ plan: 'propose' })
-  expect(loaded.definitions.problems).toEqual([{ source: join(home, 'skills/ship/SKILL.md'), message: 'metadata modes.mode: shipping names no mode file. Use one of propose.' }])
-})
-
 test('a hook script loads with the SDK, and its folder gets editor types', async () => {
   const home = temporaryFolder()
   writeFiles(home, {

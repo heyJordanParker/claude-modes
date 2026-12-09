@@ -1,5 +1,5 @@
 import type { Effect as ScriptEffect, HookContext } from 'claude-modes'
-import type { Definitions, Effect, HookAnswer, HookRequest, Problem } from '../../src/protocol.ts'
+import type { Effect, HookAnswer, HookRequest, ModeFiles, Problem } from '../../src/protocol.ts'
 import type { Catalog } from './definitions/catalog.ts'
 import type { LoadedScript } from './definitions/scripts.ts'
 
@@ -19,13 +19,13 @@ const scriptDeadlineMs = 5000
 export type Engine = ReturnType<typeof createEngine>
 
 export function createEngine(catalog: Catalog) {
-  const failures: Problem[] = []
+  const failures = new Map<string, Problem[]>()
   let failureCount = 0
 
-  const fail = (source: string, message: string) => {
+  const fail = (projectRoot: string, source: string, message: string) => {
     failureCount += 1
-    failures.push({ source, message })
-    failures.splice(0, Math.max(0, failures.length - 20))
+    const project = [...(failures.get(projectRoot) ?? []), { source, message }]
+    failures.set(projectRoot, project.slice(-20))
     console.error(`${source}: ${message}`)
   }
 
@@ -44,24 +44,24 @@ export function createEngine(catalog: Catalog) {
           if (effect === undefined) continue
           const [kind] = Object.keys(effect)
           if (kind === undefined || !allowed.has(kind)) {
-            fail(script.source, `it answered ${kind ?? 'an empty effect'} on ${event}, which takes ${[...allowed].join(', ') || 'no effect'}.`)
+            fail(projectRoot, script.source, `it answered ${kind ?? 'an empty effect'} on ${event}, which takes ${[...allowed].join(', ') || 'no effect'}.`)
             continue
           }
           if (!('enter' in effect)) effects.push(effect)
           else if (loaded.definitions.modes.some(({ name }) => name === effect.enter)) effects.push({ enter: effect.enter, hook: script.name })
-          else fail(script.source, `"${effect.enter}" is not a mode. Define it in a mode file first.`)
+          else fail(projectRoot, script.source, `"${effect.enter}" is not a mode. Define it in a mode file first.`)
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
-          fail(script.source, message)
+          fail(projectRoot, script.source, message)
           if (event === 'PreToolUse') effects.push({ deny: `The ${script.name} hook failed, so it denies the call: ${message}` })
         }
       }
       return { effects, version: revision() }
     },
 
-    async definitions(projectRoot: string): Promise<Definitions> {
+    async definitions(projectRoot: string): Promise<ModeFiles> {
       const { definitions } = await catalog.load(projectRoot)
-      return { ...definitions, problems: [...definitions.problems, ...failures], version: revision() }
+      return { ...definitions, problems: [...definitions.problems, ...(failures.get(projectRoot) ?? [])], version: revision() }
     },
   }
 }

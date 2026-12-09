@@ -46,14 +46,17 @@ export type Problem = {
   readonly message: string
 }
 
-export type Definitions = {
+export type ModeFiles = {
   readonly version: number
   readonly modes: readonly ModeSpec[]
   readonly hooks: readonly HookScript[]
-  readonly agentModes: Readonly<Record<string, string>>
-  readonly skillModes: Readonly<Record<string, string>>
   readonly problems: readonly Problem[]
   readonly folders: readonly string[]
+}
+
+export type Definitions = ModeFiles & {
+  readonly agentModes: Readonly<Record<string, string>>
+  readonly skillModes: Readonly<Record<string, string>>
 }
 
 export type ModeState = {
@@ -100,6 +103,18 @@ export type HookRequest = {
 export type HookAnswer = {
   readonly effects: readonly Effect[]
   readonly version: number
+}
+
+declare module 'claude-code' {
+  interface CmodInterfaces {
+    'modes/Program': {
+      methods: {
+        definitions(projectRoot: string): ModeFiles
+        hook(request: HookRequest): HookAnswer
+      }
+      events: Record<never, never>
+    }
+  }
 }
 
 export function rulesOf(mode: ModeSpec): string {

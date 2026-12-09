@@ -42,8 +42,7 @@ The installer asks you to accept each of these, and `/mods modes` turns each one
 
 | Permission | Why |
 | --- | --- |
-| Run claude-modes on your computer | The program that loads your mode files and runs your hook scripts. cmod downloads it from this repository's release. |
-| Connect to 127.0.0.1 | The mod talks to its own `claude-modes` program on a local port. The program answers only requests with the token its mod gave it. |
+| Run claude-modes on your computer | The program that loads your mode files and runs your hook scripts. cmod downloads it from this repository's release, and runs one copy for every session, which opens no port. |
 | Add text Claude reads and start turns | A mode's rules reach Claude, and your hook scripts can add context. |
 | Approve Claude's tool calls for you | An `ask` rule asks you before a call, and a hook script can answer `ask`. Modes never allows a call by itself. |
 | Bind shift+tab | shift+tab switches modes. It replaces shift+tab's built-in cycle of permission modes. A key you already bound stays yours, and you change the key in Settings, under modes, Hotkeys. |
