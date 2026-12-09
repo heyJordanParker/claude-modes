@@ -17,7 +17,7 @@ cmod link
 ## Check your change
 
 ```sh
-bun test                      # the mod against the program's real engine
+bun test                      # the mod against the real program
 bun test --cwd cli            # the program
 bunx tsc --noEmit -p cli      # the program's types
 cmod check                    # layout, imports, the bundle, Claude Code's validator, types, lint, and tests

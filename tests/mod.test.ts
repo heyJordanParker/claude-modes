@@ -1,39 +1,25 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, test } from 'bun:test'
 import { join } from 'node:path'
 import { BelowPrompt, Prompt } from '../node_modules/@cmodjs/core/mod.js'
 import { claudeCodeOf } from '../node_modules/@cmodjs/core/testing/claude-code.js'
 import { testMod } from '../node_modules/@cmodjs/core/testing.js'
 import { modes } from '../src/mod.js'
 import type { ListedRule } from '../types/index.js'
-import { modeFiles, realProgram, temporaryFolder, writeFiles } from './program.js'
+import { modeFiles, stopPrograms, temporaryFolder, useRealProgram, writeFiles } from './program.js'
+
+afterEach(stopPrograms)
 
 const rulebook = { name: 'rulebook/Rules', mod: 'rulebook', methods: { rules: () => [] } } as const
 
-type Given = {
-  readonly files?: Readonly<Record<string, string>>
-  readonly claudeFiles?: Readonly<Record<string, string>>
-  readonly defaultMode?: string
-  readonly rulebook?: typeof rulebook & { readonly isStarted?: false }
-  readonly agentType?: string
-  readonly isStarted?: false
-}
-
-async function started({ files = {}, claudeFiles = {}, defaultMode, rulebook: rules = rulebook, agentType, isStarted }: Given = {}) {
+async function started(files: Readonly<Record<string, string>> = {}, options: { readonly defaultMode?: string } = {}, providers: readonly [typeof rulebook & { readonly isStarted?: false }] = [rulebook], agentType?: string) {
   const home = temporaryFolder()
   const project = temporaryFolder()
   writeFiles(home, { ...modeFiles, ...files })
-  const program = realProgram(home)
-  const tested = testMod(modes, {
-    projectRoot: project,
-    options: defaultMode === undefined ? {} : { defaultMode },
-    files: Object.fromEntries(Object.entries(claudeFiles).map(([path, text]) => [`/test/home/.claude/${path}`, text])),
-    providers: [rules, program.provider],
-  })
-  if (isStarted !== false) {
-    await tested.raise.beforeSessionStart({ source: 'startup', ...(agentType === undefined ? {} : { agentType }) })
-    await tested.settle()
-  }
-  return { tested, home, project, hooked: program.hooked }
+  const tested = testMod(modes, { projectRoot: project, options, providers })
+  useRealProgram(tested.fakes, home)
+  await tested.raise.beforeSessionStart({ source: 'startup', ...(agentType === undefined ? {} : { agentType }) })
+  await tested.settle()
+  return { tested, home, project }
 }
 
 const check = (tool: string, input: Record<string, unknown>) => ({ tool, input, tool_use_id: `toolu_${tool}` }) as never
@@ -85,7 +71,7 @@ test("modes entered in a row give Claude the last one's rules once, as a note wi
 })
 
 test('a new session starts in the mode the defaultMode option names', async () => {
-  const { tested } = await started({ defaultMode: 'build' })
+  const { tested } = await started({}, { defaultMode: 'build' })
 
   expect(tested.state.session.modes.main).toBe('build')
 })
@@ -134,7 +120,7 @@ test('a commit in commit mode enters propose and tells Claude', async () => {
 })
 
 test('a hook script answers the prompt it names, and a saved change applies to the next one', async () => {
-  const { tested, home } = await started({ files: { 'cmods/modes/hooks/remind.ts': "export default { on: 'UserPromptSubmit', run: () => ({ context: 'Reply in English.' }) }\n" } })
+  const { tested, home } = await started({ 'cmods/modes/hooks/remind.ts': "export default { on: 'UserPromptSubmit', run: () => ({ context: 'Reply in English.' }) }\n" })
 
   expect(await tested.raise.beforePrompt({ text: 'hi' })).toEqual({ note: 'Reply in English.' })
 
@@ -146,7 +132,7 @@ test('a hook script answers the prompt it names, and a saved change applies to t
 
 test('a hook script asks before a tool call, and its context reaches Claude with the call', async () => {
   const { tested } = await started({
-    files: { 'cmods/modes/hooks/careful.ts': "export default { on: 'PreToolUse', run: (input) => input.tool_name === 'Bash' ? { ask: 'Shell commands need a look.' } : { context: `Reading ${input.files.read[0]}.` } }\n" },
+    'cmods/modes/hooks/careful.ts': "export default { on: 'PreToolUse', run: (input) => input.tool_name === 'Bash' ? { ask: 'Shell commands need a look.' } : { context: `Reading ${input.files.read[0]}.` } }\n",
   })
   await tested.add({ type: Prompt, text: 'go' })
 
@@ -159,7 +145,7 @@ test('a hook script asks before a tool call, and its context reaches Claude with
 })
 
 test("a subagent's first prompt gives it the SubagentStart hook scripts' context, with its agent type, and its mode", async () => {
-  const { tested } = await started({ files: { 'cmods/modes/hooks/brief.ts': "export default { on: 'SubagentStart', run: (input) => ({ context: `You are ${input.agent_type}.` }) }\n" } })
+  const { tested } = await started({ 'cmods/modes/hooks/brief.ts': "export default { on: 'SubagentStart', run: (input) => ({ context: `You are ${input.agent_type}.` }) }\n" })
   const task = await tested.startTask({ title: 'Map the code', agentType: 'Explore' })
 
   const first = await tested.raise.beforePrompt({ text: 'map it' }, { task })
@@ -170,7 +156,7 @@ test("a subagent's first prompt gives it the SubagentStart hook scripts' context
 })
 
 test('a hook script that fails refuses the call, and the Modes view lists the failure', async () => {
-  const { tested } = await started({ files: { 'cmods/modes/hooks/vault.ts': "export default { on: 'PreToolUse', run() { throw new Error('the vault is locked') } }\n" } })
+  const { tested } = await started({ 'cmods/modes/hooks/vault.ts': "export default { on: 'PreToolUse', run() { throw new Error('the vault is locked') } }\n" })
 
   const answer = await tested.fire('tool.check', check('Read', { file_path: '/a' }), { decision: 'allow' })
   await tested.type('/modes')
@@ -216,7 +202,7 @@ test("rulebook turns a rule off for an agent outside the rule's mode, and leaves
 })
 
 test('a rulebook that starts after Modes gets its rules turned off by mode', async () => {
-  const { tested } = await started({ rulebook: { ...rulebook, isStarted: false } })
+  const { tested } = await started({}, {}, [{ ...rulebook, isStarted: false }])
 
   tested.providers[0].start()
   await tested.settle()
@@ -227,10 +213,8 @@ test('a rulebook that starts after Modes gets its rules turned off by mode', asy
 
 test('a Skill that names a mode enters it, typed or called by Claude', async () => {
   const { tested } = await started({
-    claudeFiles: {
-      'skills/ship/SKILL.md': '---\nmetadata:\n  modes.mode: build\n---\nShip it.\n',
-      'skills/plan/SKILL.md': '---\nname: plan\nmetadata:\n  modes.mode: propose\n---\nPlan it.\n',
-    },
+    'skills/ship/SKILL.md': '---\nmetadata:\n  modes.mode: build\n---\nShip it.\n',
+    'skills/plan/SKILL.md': '---\nmetadata:\n  modes.mode: propose\n---\nPlan it.\n',
   })
 
   await tested.raise.beforePrompt({ text: '/ship the login page' })
@@ -238,14 +222,6 @@ test('a Skill that names a mode enters it, typed or called by Claude', async () 
 
   await claudeCodeOf(tested).fire('PostToolUse', { tool_name: 'Skill', tool_input: { skill: 'plan' }, tool_use_id: 'toolu_1', tool_response: 'Plan it.' } as never)
   expect(tested.state.session.modes.main).toBe('propose')
-})
-
-test('a Skill whose metadata names no mode file is a problem Claude lists', async () => {
-  const { tested } = await started({ claudeFiles: { 'skills/ship/SKILL.md': '---\nmetadata:\n  modes.mode: shipping\n---\nShip.\n' } })
-
-  const listed = (await tested.callTool('list_modes', {})) as { readonly result: string }
-
-  expect(listed.result).toContain('Problems:\n- /test/home/.claude/skills/ship/SKILL.md: metadata modes.mode: shipping names no mode file. Use one of propose, build, commit.')
 })
 
 test('a mode that lasts a turn returns to the mode before it when the turn ends', async () => {
@@ -268,7 +244,7 @@ test('a mode that lasts a turn returns to the mode before it when the turn ends'
 })
 
 test('a session started as an Agent starts in its mode, and its subagents run in theirs', async () => {
-  const { tested } = await started({ claudeFiles: { 'agents/builder.md': '---\nmetadata:\n  modes.mode: build\n---\n', 'agents/explorer.md': '---\nmetadata:\n  modes.mode: propose\n---\n' }, agentType: 'builder' })
+  const { tested } = await started({ 'agents/builder.md': '---\nmetadata:\n  modes.mode: build\n---\n', 'agents/explorer.md': '---\nmetadata:\n  modes.mode: propose\n---\n' }, {}, [rulebook], 'builder')
   const task = await tested.startTask({ title: 'Map the code', agentType: 'explorer' })
 
   const first = await tested.raise.beforePrompt({ text: 'map it' }, { task })
@@ -279,7 +255,13 @@ test('a session started as an Agent starts in its mode, and its subagents run in
 })
 
 test('an event no hook script listens to in the current mode never reaches the program', async () => {
-  const { tested, hooked } = await started({ files: { 'cmods/modes/hooks/build-only.ts': "export default { on: 'PreToolUse', mode: 'build', run: () => ({ deny: 'Not now.' }) }\n" } })
+  const { tested } = await started({ 'cmods/modes/hooks/build-only.ts': "export default { on: 'PreToolUse', mode: 'build', run: () => ({ deny: 'Not now.' }) }\n" })
+  const fetch = tested.fakes.http.fetch
+  const hooked: string[] = []
+  tested.fakes.http.fetch = (url, init) => {
+    if (String(url).endsWith('/hook')) hooked.push(String(url))
+    return fetch?.(url, init) as never
+  }
 
   const inPropose = await tested.fire('tool.check', check('Read', { file_path: '/a' }), { decision: 'allow' })
   await tested.type('/build')
@@ -300,7 +282,10 @@ test('Claude lists each problem in the mode files, read again after a save', asy
 })
 
 test('a session with no mode yet, such as one Modes was installed into, starts in the starting mode at its next prompt', async () => {
-  const { tested } = await started({ defaultMode: 'build', isStarted: false })
+  const home = temporaryFolder()
+  writeFiles(home, modeFiles)
+  const tested = testMod(modes, { projectRoot: temporaryFolder(), options: { defaultMode: 'build' }, providers: [rulebook] })
+  useRealProgram(tested.fakes, home)
 
   await tested.raise.beforePrompt({ text: 'Go on' })
 

@@ -4,9 +4,9 @@ import { serve } from './serve.ts'
 
 const [command] = process.argv.slice(2)
 
-if (command === 'serve') await serve()
+if (command === 'serve') serve()
 else if (command === '--version' || command === '-v') console.log(packageJson.version)
 else {
-  console.error(`claude-modes ${packageJson.version} loads the mode files and runs the hook scripts for every Claude Code session on this computer. The Modes mod starts it with: claude-modes serve`)
+  console.error(`claude-modes ${packageJson.version} runs Modes' hook scripts for one Claude Code session. The Modes mod starts it with: claude-modes serve`)
   process.exit(2)
 }

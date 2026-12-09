@@ -1,6 +1,6 @@
 # How it works
 
-Modes is two parts: a mod that runs inside every Claude Code session, and the `claude-modes` program, one copy for the whole computer.
+Modes is two parts: a mod that runs inside Claude Code, and the `claude-modes` program it starts for each session.
 
 ```text
 Claude Code
@@ -12,20 +12,16 @@ Claude Code
     │  draws the Mode widget and the Modes view, answers other mods
     │  answers rulebook's Check with the rules outside each agent's mode
     │
-    │  reads each Agent's and Skill's modes.mode metadata (cmod's fs.find)
-    │
-    │  modes/Program, once per prompt, and on each event a hook script listens to in the current mode
+    │  once per prompt, and on each event a hook script listens to in the current mode
     ▼
-claude-modes serve                cli/, one for the computer (cmod's singleInstance program)
-├── definitions                   mode files and hook scripts, per project
+claude-modes serve                cli/, one per Claude Code process
+├── definitions                   mode files, hook scripts, Agent and Skill metadata
 └── engine                        runs hook scripts
 ```
 
 ## Why two parts
 
-A mod runs in Claude Code's hooks environment, which has no Node and no Bun. The program runs in Bun, so it can read the YAML lists in a mode file, import a hook script from your disk, and give the script the network, processes, and files. The mod keeps everything else, the mode included, so an event no hook script listens to never waits on the program.
-
-The program copies a language server: one copy serves every session on the computer, as one language server serves every editor window. cmod's `program` job runs it with `singleInstance`, and the program provides the `modes/Program` interface, so the mod calls it through cmod's providers, as a VS Code extension calls its language server.
+A mod runs in Claude Code's hooks environment, which has no Node, no Bun, and no file system of its own. The program runs in Bun, so it can import a hook script from your disk and give the script the network, processes, and files. The mod keeps everything else, the mode included, so an event no hook script listens to never waits on the program.
 
 ## Where the mode lives
 
@@ -39,7 +35,7 @@ cmod's `prompt` job gives Claude the mode's rules at the start of the conversati
 
 ## Talking to the program
 
-The program opens no port. It connects to `cmod serve` with cmod's `connect()` and provides `modes/Program`, whose `definitions` and `hook` methods the mod calls through the program job's `provider`. `cmod serve` carries every call over its own socket, so no other process and no web page runs your hook scripts. The program keeps each project's mode files and each project's hook failures apart, because one copy serves every project.
+The program listens on `127.0.0.1` on a free port, and prints the address for cmod's `program` job. The mod makes a random token for each session, hands it to the program in `CLAUDE_MODES_TOKEN`, and sends it on every request. The program refuses a request without it, so no other process and no web page runs your hook scripts.
 
 ## The key binding
 
@@ -47,7 +43,7 @@ Modes declares the hotkey `cycle`, `shift+tab` by default, in `defineMod`. cmod 
 
 ## Reloading
 
-The mod reads the definitions from the program before each prompt, and each Agent's and Skill's metadata with cmod's `fs.find`, which reads a file again only after it changes. The program compares the time and size of every file it reads, and loads them again when one changed. A hook answer that carries a new version, such as after a script fails, makes the mod read them again too. The mod adds a command for each new mode. A mode command whose file is gone answers that it no longer applies, because Claude Code has no call that removes a command.
+The mod reads the definitions from the program before each prompt. The program compares the time and size of every file it reads, and loads them again when one changed. A hook answer that carries a new version, such as after a script fails, makes the mod read them again too. The mod adds a command for each new mode. A mode command whose file is gone answers that it no longer applies, because Claude Code has no call that removes a command.
 
 ## rulebook's checks
 

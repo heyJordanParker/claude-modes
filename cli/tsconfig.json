@@ -20,8 +20,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "typeRoots": ["../.claude-plugin/types", "./node_modules/@types"],
-    "types": ["bun", "claude-code"]
+    "types": ["bun"]
   },
   "include": ["src", "tests", "../src/protocol.ts"]
 }

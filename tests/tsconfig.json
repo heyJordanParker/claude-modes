@@ -2,8 +2,7 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "typeRoots": ["../.claude-plugin/types", "../node_modules"],
-    "types": ["claude-code", "claude-code-tools", "claude-code-mcp", "bun-types"],
-    "allowImportingTsExtensions": true
+    "types": ["claude-code", "claude-code-tools", "claude-code-mcp", "bun-types"]
   },
-  "include": [".", "../types", "../cli/src/sdk/claude-modes.d.ts"]
+  "include": [".", "../types"]
 }
