@@ -1,10 +1,8 @@
 # Changelog
 
-## [1.4.0]
+## [1.4.1]
 
-- One `claude-modes` program serves every session on the computer, instead of one per session. cmod runs it as a `singleInstance` program, and the mod calls it through cmod's `modes/Program` provider, so the program opens no port and needs no token.
-- The mod reads each Agent's and Skill's `modes.mode` metadata with cmod's `fs.find`, so the program no longer reads Skills or Agents.
-- Modes builds on `@cmodjs/core` 16.6.2.
+- Each session runs its own `claude-modes` again, as in 1.3.1. In 1.4.0, new sessions got no modes, because cmod 17.2.1 never answered the mod's call for the shared program. The shared program returns once cmod answers that call.
 
 ## [1.3.1]
 
