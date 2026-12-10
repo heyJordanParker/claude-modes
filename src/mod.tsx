@@ -41,7 +41,7 @@ function listOfModes(state: ModesState): string {
     ...factsOf(mode).map((fact) => `  ${fact}`),
   ])
   const subagents = Object.entries(agents).map(([agent, mode]) => `- ${agent} is in ${mode}`)
-  const problems = (state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)
+  const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
   return [
     `The modes, in order. The session is ${main === undefined ? 'in no mode' : `in ${main}`}.`,
     ...lines,
@@ -137,6 +137,7 @@ export const modes = defineMod({
           isStale = false
           try {
             await link.refresh()
+            mod.state.memory.failure = ''
             syncCommands()
           } catch (error) {
             mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
