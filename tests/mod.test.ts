@@ -325,6 +325,18 @@ test('Claude reads why Modes could not read the modes again, beside the modes it
   expect(listed.result).toContain('Problems:\n- Modes could not read the modes: claude-modes stopped')
 })
 
+test('Claude reads why Modes could not read the modes when it never read them', async () => {
+  const tested = testMod(modes, {
+    projectRoot: temporaryFolder(),
+    files: {},
+    providers: [rulebook, { ...realProgram(temporaryFolder()).provider, methods: { hooks: () => Promise.reject(new Error('claude-modes stopped')), hook: () => Promise.reject(new Error('claude-modes stopped')) } }],
+  })
+
+  const listed = (await tested.callTool('list_modes', {})) as { readonly result: string }
+
+  expect(listed.result).toBe(["No modes are defined. A mode is a Markdown file in ~/.claude/cmods/modes/ or a project's .claude/cmods/modes/.", '', 'Problems:', '- Modes could not read the modes: claude-modes stopped'].join('\n'))
+})
+
 test('a session with no mode yet, such as one Modes was installed into, starts in the starting mode at its next prompt', async () => {
   const { tested } = await started({ defaultMode: 'build', isStarted: false })
 
