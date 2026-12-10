@@ -34,19 +34,20 @@ function filesOf(name: string, input: Fields, cwd: string): { readonly read: rea
 
 function listOfModes(state: ModesState): string {
   const defined = state.memory.definitions?.modes ?? []
-  if (defined.length === 0) return 'No modes are defined. A mode is a Markdown file in ~/.claude/cmods/modes/ or a project\'s .claude/cmods/modes/.'
+  const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
+  const problemLines = problems.length === 0 ? [] : ['', 'Problems:', ...problems]
+  if (defined.length === 0) return ['No modes are defined. A mode is a Markdown file in ~/.claude/cmods/modes/ or a project\'s .claude/cmods/modes/.', ...problemLines].join('\n')
   const { main, agents } = state.session.modes
   const lines = defined.flatMap((mode) => [
     `- ${mode.name}${mode.description === '' ? '' : `: ${mode.description}`}${mode.name === main ? ' (the session is in it)' : ''}`,
     ...factsOf(mode).map((fact) => `  ${fact}`),
   ])
   const subagents = Object.entries(agents).map(([agent, mode]) => `- ${agent} is in ${mode}`)
-  const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
   return [
     `The modes, in order. The session is ${main === undefined ? 'in no mode' : `in ${main}`}.`,
     ...lines,
     ...(subagents.length === 0 ? [] : ['', 'Subagents:', ...subagents]),
-    ...(problems.length === 0 ? [] : ['', 'Problems:', ...problems]),
+    ...problemLines,
   ].join('\n')
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.0.2]
+
+- `list_modes` names why Modes could not read the modes also when it never read them, instead of saying only that no modes are defined.
+
 ## [2.0.1]
 
 - `list_modes` names the reason when Modes could not read the modes again, above the problems in the mode files, and lists the modes it read last.
