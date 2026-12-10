@@ -5,7 +5,7 @@
     "": {
       "name": "claude-modes",
       "dependencies": {
-        "@cmodjs/core": "^18.0.3",
+        "@cmodjs/core": "^18.1.1",
       },
       "devDependencies": {
         "@types/bun": "^1.2.21",
@@ -16,7 +16,7 @@
   "packages": {
     "@babel/runtime": ["@babel/runtime@7.29.17", "", {}, "sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw=="],
 
-    "@cmodjs/core": ["@cmodjs/core@18.0.3", "", { "dependencies": { "bun-types": "^1.4.2", "json-schema-to-ts": "^3.1.1" } }, "sha512-qBCOZWe+GET78F760Ev3N7Dg7IVnIhQPDAQ6/okhgOwTsuuBE8CFViWNYtp69QyHET1SCQxAy79DMsJUOr/3PA=="],
+    "@cmodjs/core": ["@cmodjs/core@18.1.1", "", { "dependencies": { "bun-types": "^1.4.2", "json-schema-to-ts": "^3.1.1" } }, "sha512-PqrsxP4sKS02nvViNzsYY+0Ypes7Iniiq3ziwjwlNHOCjJXCmndKzcjqbWG9p8idDU874vB5uM5uTN9XOu/Njw=="],
 
     "@types/bun": ["@types/bun@1.4.2", "", { "dependencies": { "bun-types": "1.4.2" } }, "sha512-GimotNn7+ZV0uVArItBbriZsR1oNf0+WTzPkdcFrzShI7k2norL0uzEaJT8T33dWr7O/c9ZDuAFQrctKCi72oQ=="],
 
