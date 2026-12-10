@@ -10,8 +10,8 @@
       "description": "Define your own modes and hooks for Claude Code in Markdown and TypeScript files, and switch modes with one key.",
       "source": {
         "source": "archive",
-        "url": "https://github.com/heyJordanParker/claude-modes/releases/download/v2.0.3/modes-2.0.3.zip",
-        "sha256": "35495bf03eef6b87278d67fb4d5d058ecaef58fbcdd75ec8ca3db03a2b18861f"
+        "url": "https://github.com/heyJordanParker/claude-modes/releases/download/v2.0.4/modes-2.0.4.zip",
+        "sha256": "e43424a47b2f55a4e973b8ca7dc596efaaf6c9511d68f13918c4b22aace8c9d4"
       }
     },
     {
