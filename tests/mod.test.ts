@@ -168,7 +168,7 @@ test('a hook script asks before a tool call, and its context reaches Claude with
 
 test("a subagent's first prompt gives it the SubagentStart hook scripts' context, with its agent type, and its mode", async () => {
   const { tested } = await started({ files: { 'cmods/modes/hooks/brief.ts': "export default { on: 'SubagentStart', run: (input) => ({ context: `You are ${input.agent_type}.` }) }\n" } })
-  const task = await tested.startTask({ title: 'Map the code', agentType: 'Explore' })
+  const task = await tested.startSubagent({ title: 'Map the code', agentType: 'Explore' })
 
   const first = await tested.raise.beforePrompt({ text: 'map it' }, { task })
   const second = await tested.raise.beforePrompt({ text: 'and the tests' }, { task })
@@ -277,7 +277,7 @@ test('a mode that lasts a turn returns to the mode before it when the turn ends'
 
 test('a session started as an Agent starts in its mode, and its subagents run in theirs', async () => {
   const { tested } = await started({ claudeFiles: { 'agents/builder.md': '---\nmetadata:\n  modes:\n    mode: build\n---\n', 'agents/explorer.md': '---\nmetadata:\n  modes:\n    mode: propose\n---\n' }, agentType: 'builder' })
-  const task = await tested.startTask({ title: 'Map the code', agentType: 'explorer' })
+  const task = await tested.startSubagent({ title: 'Map the code', agentType: 'explorer' })
 
   const first = await tested.raise.beforePrompt({ text: 'map it' }, { task })
 
