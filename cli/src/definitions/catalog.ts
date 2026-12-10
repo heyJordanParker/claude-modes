@@ -1,15 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, dirname, extname, join } from 'node:path'
-import type { Definitions, ModeSpec, Problem } from '../../../src/protocol.ts'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { extname, join } from 'node:path'
+import type { HookScripts, Problem } from '../../../src/protocol.ts'
 import { writeEditorTypes } from './editor-types.ts'
-import { readFrontmatter } from './frontmatter.ts'
-import { readModeFile } from './mode-file.ts'
 import { loadScript, scriptExtensions, type LoadedScript } from './scripts.ts'
 
-const modeKey = 'modes.mode'
-
 export type Loaded = {
-  readonly definitions: Definitions
+  readonly hooks: HookScripts
   readonly scripts: readonly LoadedScript[]
 }
 
@@ -18,13 +14,8 @@ export type Catalog = {
   readonly version: number
 }
 
-export function foldersOf(configHome: string, projectRoot: string) {
-  const project = join(projectRoot, '.claude')
-  return {
-    modes: [join(configHome, 'cmods', 'modes'), join(project, 'cmods', 'modes')],
-    agents: [join(configHome, 'agents'), join(project, 'agents')],
-    skills: [join(configHome, 'skills'), join(project, 'skills')],
-  }
+export function foldersOf(configHome: string, projectRoot: string): readonly string[] {
+  return [join(configHome, 'cmods', 'modes'), join(projectRoot, '.claude', 'cmods', 'modes')]
 }
 
 export function createCatalog(configHome: string): Catalog {
@@ -47,13 +38,9 @@ export function createCatalog(configHome: string): Catalog {
   }
 }
 
-function signatureOf(folders: ReturnType<typeof foldersOf>): string {
-  const files = [
-    ...folders.modes.flatMap((folder) => [...filesIn(folder, (name) => name.endsWith('.md')), ...filesIn(join(folder, 'hooks'), () => true)]),
-    ...folders.agents.flatMap((folder) => filesIn(folder, (name) => name.endsWith('.md'), true)),
-    ...folders.skills.flatMap((folder) => directoriesIn(folder).map((skill) => join(skill, 'SKILL.md')).filter((path) => existsSync(path))),
-  ]
-  return files
+function signatureOf(folders: readonly string[]): string {
+  return folders
+    .flatMap((folder) => filesIn(join(folder, 'hooks'), () => true))
     .map((path) => {
       const { mtimeMs, size } = statSync(path)
       return `${path}:${mtimeMs}:${size}`
@@ -61,88 +48,43 @@ function signatureOf(folders: ReturnType<typeof foldersOf>): string {
     .join('\n')
 }
 
-async function loadAll(folders: ReturnType<typeof foldersOf>, version: number): Promise<Loaded> {
+async function loadAll(folders: readonly string[], version: number): Promise<Loaded> {
   const problems: Problem[] = []
-  const attempt = <Value>(source: string, read: () => Value): Value | undefined => {
+  const scripts = new Map<string, LoadedScript>()
+  const attempt = async (source: string, run: () => unknown) => {
     try {
-      return read()
+      await run()
     } catch (error) {
       problems.push({ source, message: error instanceof Error ? error.message : String(error) })
-      return undefined
     }
   }
-
-  const modes = new Map<string, ModeSpec>()
-  for (const folder of folders.modes) {
-    for (const path of filesIn(folder, (name) => name.endsWith('.md'))) {
-      const mode = attempt(path, () => readModeFile(path, readFileSync(path, 'utf8')))
-      if (mode !== undefined) modes.set(mode.name, mode)
-    }
-  }
-  const ordered = [...modes.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name))
-  for (const mode of ordered) {
-    for (const transition of mode.after) if (!modes.has(transition.enter)) problems.push({ source: mode.source, message: `after enters "${transition.enter}", which no mode file defines.` })
-  }
-
-  const scripts = new Map<string, LoadedScript>()
-  for (const folder of folders.modes) {
+  for (const folder of folders) {
     const hooks = join(folder, 'hooks')
-    if (existsSync(hooks)) attempt(hooks, () => writeEditorTypes(hooks))
+    if (!existsSync(hooks)) continue
+    await attempt(hooks, () => writeEditorTypes(hooks))
     for (const path of filesIn(hooks, (name) => scriptExtensions.has(extname(name)) && !name.endsWith('.d.ts'))) {
-      try {
+      await attempt(path, async () => {
         const script = await loadScript(path)
         scripts.set(script.name, script)
-        for (const name of script.modes) if (!modes.has(name)) problems.push({ source: path, message: `mode names "${name}", which no mode file defines.` })
-      } catch (error) {
-        problems.push({ source: path, message: error instanceof Error ? error.message : String(error) })
-      }
+      })
     }
   }
-
-  const promptModes = (paths: readonly string[], nameOf: (path: string) => string) => {
-    const found: Record<string, string> = {}
-    for (const path of paths) {
-      const data = attempt(path, () => readFrontmatter(readFileSync(path, 'utf8')).data)
-      const metadata = data?.['metadata']
-      const mode = typeof metadata === 'object' && metadata !== null ? (metadata as Record<string, unknown>)[modeKey] : undefined
-      if (mode === undefined) continue
-      if (typeof mode !== 'string' || !modes.has(mode)) {
-        problems.push({ source: path, message: `metadata ${modeKey}: ${String(mode)} names no mode file. Use one of ${ordered.map(({ name }) => name).join(', ') || 'the modes you define'}.` })
-        continue
-      }
-      const name = typeof data?.['name'] === 'string' ? data['name'] : nameOf(path)
-      found[name] = mode
-    }
-    return found
-  }
-  const agentFiles = folders.agents.flatMap((folder) => filesIn(folder, (name) => name.endsWith('.md'), true))
-  const skillFiles = folders.skills.flatMap((folder) => directoriesIn(folder).map((skill) => join(skill, 'SKILL.md')).filter((path) => existsSync(path)))
 
   return {
-    definitions: {
+    hooks: {
       version,
-      modes: ordered,
-      hooks: [...scripts.values()].map(({ name, source, events, modes: names }) => ({ name, source, events, modes: names })),
-      agentModes: promptModes(agentFiles, (path) => basename(path, '.md')),
-      skillModes: promptModes(skillFiles, (path) => basename(dirname(path))),
+      hooks: [...scripts.values()].map(({ name, source, events, modes }) => ({ name, source, events, modes })),
       problems,
-      folders: folders.modes,
+      folders,
     },
     scripts: [...scripts.values()],
   }
 }
 
-function filesIn(folder: string, accepts: (name: string) => boolean, isRecursive = false): string[] {
+function filesIn(folder: string, accepts: (name: string) => boolean): string[] {
   if (!existsSync(folder)) return []
-  return readdirSync(folder, { recursive: isRecursive, encoding: 'utf8' })
+  return readdirSync(folder, { encoding: 'utf8' })
     .filter((name) => accepts(name) && statSync(join(folder, name)).isFile())
     .sort()
     .map((name) => join(folder, name))
-}
-
-function directoriesIn(folder: string): string[] {
-  if (!existsSync(folder)) return []
-  return readdirSync(folder)
-    .map((name) => join(folder, name))
-    .filter((path) => statSync(path).isDirectory())
 }

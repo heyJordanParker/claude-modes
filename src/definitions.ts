@@ -1,22 +1,62 @@
-import { basename } from 'node:path'
-import { modeColors, type Gate, type ModeColor, type ModeSpec, type Patterns, type Target, type Transition } from '../../../src/protocol.ts'
-import { readFrontmatter } from './frontmatter.ts'
+import type { AgentInfo, FileMatch, SkillInfo } from '../node_modules/@cmodjs/core/mod.js'
+import { basename } from '../node_modules/@cmodjs/core/path.js'
+import { modeColors, modeName, type Definitions, type Gate, type HookScripts, type ModeColor, type ModeSpec, type Patterns, type Problem, type Target, type Transition } from './protocol.js'
 
 const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool'] as const
-const modeKeys = new Set(['order', 'description', 'color', 'deny', 'ask', 'lasts', 'after'])
+const modeKeys = new Set(['order', 'color', 'deny', 'ask', 'lasts', 'after'])
 
-export const modeName = /^[A-Za-z0-9_-]{1,64}$/
+export function definitionsOf(scripts: HookScripts, files: readonly FileMatch[], agents: readonly AgentInfo[], skills: readonly SkillInfo[]): Definitions {
+  const problems: Problem[] = []
+  const found = new Map<string, ModeSpec>()
+  for (const file of files) {
+    try {
+      if (file.error !== undefined) throw new Error(file.error)
+      const mode = readModeFile(file)
+      found.set(mode.name, mode)
+    } catch (error) {
+      problems.push({ source: file.path, message: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  const modes = [...found.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name))
+  const names = modes.map(({ name }) => name).join(', ') || 'the modes you define'
+  for (const mode of modes) {
+    for (const transition of mode.after) if (!found.has(transition.enter)) problems.push({ source: mode.source, message: `after enters "${transition.enter}", which no mode file defines.` })
+  }
+  for (const hook of scripts.hooks) {
+    for (const name of hook.modes) if (!found.has(name)) problems.push({ source: hook.source, message: `mode names "${name}", which no mode file defines.` })
+  }
 
-export function readModeFile(path: string, text: string): ModeSpec {
-  const name = basename(path, '.md')
+  const modesOf = (listed: readonly (AgentInfo | SkillInfo)[]) =>
+    Object.fromEntries(
+      listed.flatMap((item) => {
+        if (item.error !== undefined) problems.push({ source: item.path ?? item.name, message: item.error })
+        const mode = item.metadata['mode']
+        if (mode === undefined) return []
+        if (typeof mode !== 'string' || !found.has(mode)) {
+          problems.push({ source: item.path ?? item.name, message: `metadata modes.mode: ${JSON.stringify(mode)} names no mode file. Use one of ${names}.` })
+          return []
+        }
+        return [[item.name, mode] as const]
+      }),
+    )
+
+  return {
+    ...scripts,
+    modes,
+    agentModes: modesOf(agents),
+    skillModes: modesOf(skills),
+    problems: [...problems, ...scripts.problems],
+  }
+}
+
+export function readModeFile(file: FileMatch): ModeSpec {
+  const name = basename(file.path, '.md')
   if (!modeName.test(name)) throw new Error(`"${name}" is not a mode name. Name the file with 1 to 64 letters, digits, "_", or "-", such as review.md.`)
-  const { data, body } = readFrontmatter(text)
-  for (const key of Object.keys(data)) if (!modeKeys.has(key)) throw new Error(`"${key}" is not a mode key. Use ${[...modeKeys].join(', ')}.`)
+  const data = file.metadata
+  for (const key of Object.keys(data)) if (!modeKeys.has(key)) throw new Error(`metadata modes.${key} is not a mode key. Use ${[...modeKeys].join(', ')}.`)
 
   const order = data['order']
   if (order !== undefined && typeof order !== 'number') throw new Error('order is not a number. Write a number, such as order: 1.')
-  const description = data['description']
-  if (description !== undefined && typeof description !== 'string') throw new Error('description is not text.')
   const color = data['color']
   if (color !== undefined && !modeColors.includes(color as ModeColor)) throw new Error(`color is "${String(color)}". Use one of ${modeColors.join(', ')}, as an Agent's color.`)
   const lasts = data['lasts']
@@ -25,14 +65,14 @@ export function readModeFile(path: string, text: string): ModeSpec {
   return {
     name,
     order: order ?? Number.MAX_SAFE_INTEGER,
-    description: description ?? '',
+    description: file.description ?? '',
     ...(color === undefined ? {} : { color: color as ModeColor }),
-    rules: body,
+    rules: (file.body ?? '').trim(),
     deny: listOf(data['deny'], 'deny').map((rule, index) => gateOf(rule, `deny[${index}]`)),
     ask: listOf(data['ask'], 'ask').map((rule, index) => gateOf(rule, `ask[${index}]`)),
     ...(lasts === undefined ? {} : { lasts }),
     after: listOf(data['after'], 'after').map((rule, index) => transitionOf(rule, `after[${index}]`)),
-    source: path,
+    source: file.path,
   }
 }
 

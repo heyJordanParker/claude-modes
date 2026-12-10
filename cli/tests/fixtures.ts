@@ -12,33 +12,3 @@ export function writeFiles(root: string, files: Readonly<Record<string, string>>
     writeFileSync(join(root, path), text)
   }
 }
-
-export const proposeMode = `---
-order: 1
-description: plan before you build
-deny:
-  - write: ["**", "!docs/plans/**"]
-    reason: Propose mode writes plans only.
-  - command: git commit
----
-You are proposing. You change no file and make no commit.
-`
-
-export const buildMode = `---
-order: 2
-deny:
-  - subagent: "*"
-    reason: Build mode does the work itself.
----
-You are building.
-`
-
-export const commitMode = `---
-order: 3
-lasts: turn
-after:
-  - command: git commit
-    enter: propose
----
-Commit the work, then stop.
-`

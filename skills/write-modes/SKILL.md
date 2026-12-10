@@ -17,22 +17,24 @@ Modes reads plain files and applies a saved change on the next event. Nothing ne
 
 ```markdown
 ---
-order: 2
 description: one line for the Modes view
-deny:
-  - write: ["**", "!docs/**"]
-    reason: why the mode refuses it
-ask:
-  - command: git push
-lasts: turn
-after:
-  - command: git commit
-    enter: propose
+metadata:
+  modes:
+    order: 2
+    deny:
+      - write: ["**", "!docs/**"]
+        reason: why the mode refuses it
+    ask:
+      - command: git push
+    lasts: turn
+    after:
+      - command: git commit
+        enter: propose
 ---
 The rules Claude reads while the mode lasts, in plain sentences.
 ```
 
-- Every key is optional. The keys are `order`, `description`, `color`, `deny`, `ask`, `lasts`, and `after`, and no other. `color` is one of an Agent's colors: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`.
+- Every key is optional. `description` sits at the top of the frontmatter. `order`, `color`, `deny`, `ask`, `lasts`, and `after` sit under `metadata: modes:`, and no other key does there. `color` is one of an Agent's colors: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`.
 - Each rule names exactly one target: `command`, `read`, `write`, `fetch`, `subagent`, or `tool`. A pattern is a string or a list.
 - A pattern that starts with `!` leaves calls out, and a rule needs one pattern without `!`.
 - `after` rules name one target and `enter`, a mode that a file defines.
@@ -59,7 +61,8 @@ Add the mode under `metadata` in the Skill's or Agent's frontmatter:
 
 ```yaml
 metadata:
-  modes.mode: build
+  modes:
+    mode: build
 ```
 
 ## Check the work

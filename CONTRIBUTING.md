@@ -2,22 +2,22 @@
 
 ## Set up
 
-You need [Bun](https://bun.sh) 1.2.21 or later, Claude Code 2.1.292 or later, and the cmod command 8.3.2 or later (`npm i -g @cmodjs/cli`).
+You need [Bun](https://bun.sh) 1.2.21 or later, Claude Code 2.1.292 or later, and the cmod command 18.0.0 or later (`npm i -g @cmodjs/cli`).
 
 ```sh
 git clone https://github.com/heyJordanParker/claude-modes.git
 cd claude-modes
 bun install
 bun install --cwd cli
-cmod link
+cmod sessions start "Try Modes" --plugin-dir .
 ```
 
-`cmod link` builds `claude-modes` into cmod's programs folder and `~/.local/bin`, and loads the checkout in every new Claude Code session. A save to the mod reloads it at the end of the current turn. `cmod unlink` stops it.
+`cmod sessions start --plugin-dir .` starts one Claude Code session that loads this checkout and runs its own copy of `claude-modes`, built from it. Every other session keeps the installed Modes. Never use `cmod link` to try a build: it loads the checkout in every session, running ones too, and Claude Code asks each open session to turn it on.
 
 ## Check your change
 
 ```sh
-bun test                      # the mod against the real program
+bun test                      # the mod against the program's real engine
 bun test --cwd cli            # the program
 bunx tsc --noEmit -p cli      # the program's types
 cmod check                    # layout, imports, the bundle, Claude Code's validator, types, lint, and tests
@@ -31,7 +31,7 @@ Both type checks need `.claude-plugin/types/`, which `cmod check` writes when it
 - Anything that needs Node, Bun, or the disk: `cli/src/`.
 - Anything that needs Claude Code: the permission check, the rules Claude reads, commands, drawing, and other mods: `src/`.
 - A new kind of call the mod makes, such as to a new host: a row in the README's "What Modes asks for".
-- A new example: `examples/`. `cli/tests/examples.test.ts` loads it, so it must have no problem.
+- A new example: `examples/`. The last test in `tests/mod.test.ts` loads it, so it must have no problem.
 
 Write a failing test first, then the change that passes it.
 

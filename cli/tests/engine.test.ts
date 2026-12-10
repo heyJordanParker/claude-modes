@@ -2,15 +2,15 @@ import { expect, test } from 'bun:test'
 import type { HookRequest } from '../../src/protocol.ts'
 import { createCatalog } from '../src/definitions/catalog.ts'
 import { createEngine } from '../src/engine.ts'
-import { buildMode, commitMode, proposeMode, temporaryFolder, writeFiles } from './fixtures.ts'
+import { temporaryFolder, writeFiles } from './fixtures.ts'
 
 function setUp(files: Readonly<Record<string, string>> = {}) {
   const home = temporaryFolder()
   const projectRoot = temporaryFolder()
-  writeFiles(home, { 'cmods/modes/propose.md': proposeMode, 'cmods/modes/build.md': buildMode, 'cmods/modes/commit.md': commitMode, ...files })
+  writeFiles(home, files)
   const engine = createEngine(createCatalog(home))
   const fire = (event: string, mode: string | undefined, input: Record<string, unknown> = {}, commands: string[][] = []) => {
-    const request: HookRequest = { projectRoot, event, input, context: { session: { id: 'session-1', projectRoot, cwd: '/work/app' }, mode, agentId: undefined, commands } }
+    const request: HookRequest = { projectRoot, modes: ['propose', 'build', 'commit'], event, input, context: { session: { id: 'session-1', projectRoot, cwd: '/work/app' }, mode, agentId: undefined, commands } }
     return engine.hook(request)
   }
   return { engine, projectRoot, fire }
@@ -31,7 +31,7 @@ test('a hook script runs only in its modes, and an effect its event cannot take 
 
   expect(inPropose.effects).toEqual([])
   expect(inBuild.effects).toEqual([{ deny: 'Fix forward.' }])
-  expect((await engine.definitions(projectRoot)).problems.map(({ message }) => message)).toContain('it answered deny on SessionEnd, which takes no effect.')
+  expect((await engine.hooks(projectRoot)).problems.map(({ message }) => message)).toContain('it answered deny on SessionEnd, which takes no effect.')
 })
 
 test('a hook script that throws on PreToolUse denies the call with its error', async () => {
@@ -42,7 +42,7 @@ test('a hook script that throws on PreToolUse denies the call with its error', a
   expect(answer.effects).toEqual([{ deny: 'The broken hook failed, so it denies the call: the token expired' }])
 })
 
-test('a hook script enters a mode the files define, and naming another mode is a problem', async () => {
+test('a hook script enters a mode the mod names, and naming another mode is a problem', async () => {
   const { engine, projectRoot, fire } = setUp({
     'cmods/modes/hooks/ship.ts': "export default { on: 'Stop', run: () => ({ enter: 'commit' }) }\n",
     'cmods/modes/hooks/lost.ts': "export default { on: 'Stop', run: () => ({ enter: 'lunch' }) }\n",
@@ -51,6 +51,6 @@ test('a hook script enters a mode the files define, and naming another mode is a
   const answer = await fire('Stop', 'build', { stop_hook_active: false })
 
   expect(answer.effects).toEqual([{ enter: 'commit', hook: 'ship' }])
-  expect((await engine.definitions(projectRoot)).problems.map(({ message }) => message)).toContain('"lunch" is not a mode. Define it in a mode file first.')
-  expect(answer.version).toBe((await engine.definitions(projectRoot)).version)
+  expect((await engine.hooks(projectRoot)).problems.map(({ message }) => message)).toContain('"lunch" is not a mode. Define it in a mode file first.')
+  expect(answer.version).toBe((await engine.hooks(projectRoot)).version)
 })
