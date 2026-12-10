@@ -199,7 +199,7 @@ export const modes = defineMod({
     sessions.current.onSessionEnd((end) => runHooks('SessionEnd', end, { reason: end.reason }))
 
     const startedTasks = new Set<string>()
-    sessions.current.goal.beforePrompt(async (message) => {
+    sessions.current.agents.beforePrompt(async (message) => {
       if (message.task === undefined) {
         if (mod.state.memory.definitions === null) await refresh()
         startMode(sessions.current.agentType)
@@ -222,7 +222,7 @@ export const modes = defineMod({
       const withNote = note === undefined ? {} : { note }
       return refuse !== undefined ? { refuse, ...withNote } : ask !== undefined ? { ask, ...withNote } : note === undefined ? undefined : { note }
     })
-    sessions.current.goal.beforeToolResult(async (result) => {
+    sessions.current.agents.beforeToolResult(async (result) => {
       const skill = result.name === 'Skill' ? result.input['skill'] : undefined
       if (typeof skill === 'string') enterAs(skillModeOf(mod.state, skill), result.task, { kind: 'skill', name: skill })
       const outcome = result.isError ? { error: typeof result.output === 'string' ? result.output : JSON.stringify(result.output) } : { tool_response: result.output }
@@ -232,7 +232,7 @@ export const modes = defineMod({
       return note === undefined ? undefined : { note }
     })
 
-    sessions.current.goal.beforeTurnEnd(async (turn) => {
+    sessions.current.agents.beforeTurnEnd(async (turn) => {
       const { task, agentType } = turn.prompt
       const ending = turn.answer === undefined ? {} : { last_assistant_message: turn.answer }
       if (task !== undefined) {
