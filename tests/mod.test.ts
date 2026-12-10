@@ -306,6 +306,25 @@ test('Claude lists each problem in the mode files', async () => {
   expect(listed.result).toContain('Problems:\n- /test/home/.claude/cmods/modes/broken.md: metadata modes.gates is not a mode key. Use order, color, deny, ask, lasts, after.')
 })
 
+test('Claude reads why Modes could not read the modes again, beside the modes it read last', async () => {
+  const home = temporaryFolder()
+  const { provider } = realProgram(home)
+  let isStopped = false
+  const tested = testMod(modes, {
+    projectRoot: temporaryFolder(),
+    files: Object.fromEntries(Object.entries(modeFiles).map(([path, text]) => [`/test/home/.claude/${path}`, text])),
+    providers: [rulebook, { ...provider, methods: { ...provider.methods, hooks: (projectRoot: string) => (isStopped ? Promise.reject(new Error('claude-modes stopped')) : provider.methods.hooks(projectRoot)) } }],
+  })
+  await tested.raise.beforeSessionStart({ source: 'startup' })
+  await tested.settle()
+  isStopped = true
+
+  const listed = (await tested.callTool('list_modes', {})) as { readonly result: string }
+
+  expect(listed.result).toContain('- propose: plan before you build')
+  expect(listed.result).toContain('Problems:\n- Modes could not read the modes: claude-modes stopped')
+})
+
 test('a session with no mode yet, such as one Modes was installed into, starts in the starting mode at its next prompt', async () => {
   const { tested } = await started({ defaultMode: 'build', isStarted: false })
 

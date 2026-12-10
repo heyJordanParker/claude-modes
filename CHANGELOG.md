@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.1]
+
+- `list_modes` names the reason when Modes could not read the modes again, above the problems in the mode files, and lists the modes it read last.
+- Changes that arrive together, such as the Skill and Agent lists filling in when a session starts, read the modes once instead of once each.
+
 ## [2.0.0]
 
 - A mode file keeps its keys under `metadata: modes:`, where cmod keeps each mod's own settings, and only `description` stays at the top of the frontmatter. Move `order`, `color`, `deny`, `ask`, `lasts`, and `after` under `metadata: modes:`. A file with those keys at the top loads as a mode with no rules. `examples/` and the docs show the new form.

@@ -30,7 +30,6 @@ export function connect(mod: Mod<ModesState>): Connection {
         skills.list(),
       ])
       mod.state.memory.definitions = definitionsOf(scripts, files, agentTypes, skillFiles)
-      mod.state.memory.failure = ''
     },
     onChange(listener) {
       let watch = fs.onChange({ path: folders() }, listener)
