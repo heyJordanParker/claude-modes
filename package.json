@@ -23,7 +23,6 @@
     "check": "cmod check"
   },
   "dependencies": {
-    "@cmodjs/core": "^8.8.2",
-    "yaml": "2"
+    "@cmodjs/core": "^18.0.3"
   }
 }

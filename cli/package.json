@@ -1,7 +1,7 @@
 {
   "name": "claude-modes",
-  "version": "1.4.1",
-  "description": "The Modes program: it loads the mode files and runs the hook scripts.",
+  "version": "2.0.0",
+  "description": "The Modes program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -25,5 +25,8 @@
   "devDependencies": {
     "@types/bun": "^1.2.21",
     "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@cmodjs/core": "^18.0.3"
   }
 }

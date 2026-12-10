@@ -1,8 +1,8 @@
 import type { Hook, HookEvent } from 'claude-modes'
 import { statSync } from 'node:fs'
 import { basename, extname } from 'node:path'
+import { modeName } from '../../../src/protocol.ts'
 import { defineHook, hookEvents } from '../sdk/index.ts'
-import { modeName } from './mode-file.ts'
 
 export type LoadedScript = {
   readonly name: string
