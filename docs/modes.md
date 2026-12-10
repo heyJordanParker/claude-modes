@@ -15,20 +15,24 @@ A project file replaces a personal file of the same name. `CLAUDE_CONFIG_DIR` mo
 
 ```markdown
 ---
-order: 2
 description: review before you merge
-deny:
-  - write: "**"
-    reason: Review mode reads; it does not change files.
-ask:
-  - command: git push
-lasts: turn
-after:
-  - command: gh pr merge
-    enter: build
+metadata:
+  modes:
+    order: 2
+    deny:
+      - write: "**"
+        reason: Review mode reads; it does not change files.
+    ask:
+      - command: git push
+    lasts: turn
+    after:
+      - command: gh pr merge
+        enter: build
 ---
 You are reviewing. Read the diff, run the tests, and list every problem you find.
 ```
+
+`description` sits at the top of the frontmatter, as in a Skill or an Agent. Every other key sits under `metadata:` and `modes:`, where cmod keeps each mod's own settings in a file.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -42,7 +46,7 @@ You are reviewing. Read the diff, run the tests, and list every problem you find
 
 The body is the mode's rules. Claude reads them, headed `Mode: <name> (<description>)`, when the conversation starts, and again as a note when the session enters the mode. A subagent reads its own mode's rules when it starts.
 
-A key Modes does not know is a problem. The Modes view and the `list_modes` tool list every problem with its fix.
+A key under `metadata: modes:` that Modes does not know is a problem. The Modes view and the `list_modes` tool list every problem with its fix.
 
 ## Rules
 
@@ -68,9 +72,11 @@ A rule may also hold `reason`: text added to the refusal Claude reads, after `<m
 `after` holds rules with a target and `enter`:
 
 ```yaml
-after:
-  - command: git commit
-    enter: propose
+metadata:
+  modes:
+    after:
+      - command: git commit
+        enter: propose
 ```
 
 When a call matches and succeeds, the session enters `propose`, and Claude reads `The session is now in propose mode.` with the call's result. A refused or failed call enters nothing.
@@ -80,8 +86,8 @@ When a call matches and succeeds, the session enters `propose`, and Claude reads
 - `/mode` moves to the next mode. `/mode <name>` enters that mode.
 - `/<name>` enters that mode. Modes adds the command when it first sees the file. A name that another command or Skill already uses is not added; use `/mode <name>`.
 - A press on `mode: <name>` below the prompt moves to the next mode.
-- A Skill with `modes.mode: <name>` in its frontmatter's `metadata` enters the mode when it loads, typed as `/<skill>` or called by Claude.
-- An Agent with `modes.mode: <name>` in its `metadata` starts there: a session run as that Agent, or a subagent of that type.
+- A Skill with `mode: <name>` under `metadata: modes:` in its frontmatter enters the mode when it loads, typed as `/<skill>` or called by Claude.
+- An Agent with `mode: <name>` under `metadata: modes:` starts there: a session run as that Agent, or a subagent of that type.
 - shift+tab moves to the next mode.
 - A hook script answers `{ enter: '<name>' }`.
 - Another mod calls `mod.dependencies.modes.enter`.

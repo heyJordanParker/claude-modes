@@ -80,4 +80,4 @@ A script that does not load, such as one with no default export or an unknown ev
 
 ## Reloading
 
-Before each event, Modes compares the times and sizes of the mode files, hook scripts, Agents, and Skills it reads. When one changed, it loads them again. A saved change applies to the next event, with no restart.
+Modes reads the mode files, hook scripts, Agents, and Skills again as soon as one changes. A saved change applies to the next event, with no restart.

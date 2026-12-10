@@ -188,7 +188,7 @@ export const modes = defineMod({
     const startedTasks = new Set<string>()
     sessions.current.goal.beforePrompt(async (message) => {
       if (message.task === undefined) {
-        await refresh()
+        if (mod.state.memory.definitions === null) await refresh()
         startMode(sessions.current.agentType)
         const skill = /^\/([^\s]+)/.exec(message.text)?.[1]
         if (skill !== undefined) enterAs(skillModeOf(mod.state, skill), undefined, { kind: 'skill', name: skill })
@@ -236,7 +236,7 @@ export const modes = defineMod({
       return undefined
     })
     sessions.current.onNotification((notification) => runHooks('Notification', notification, { message: notification.text }))
-    sessions.current.onCwdChange(() => refresh())
+    link.onChange(() => refresh())
 
     void refresh()
 

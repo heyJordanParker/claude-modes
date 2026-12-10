@@ -1,8 +1,23 @@
 # Changelog
 
+## [2.0.0]
+
+- A mode file keeps its keys under `metadata: modes:`, where cmod keeps each mod's own settings, and only `description` stays at the top of the frontmatter. Move `order`, `color`, `deny`, `ask`, `lasts`, and `after` under `metadata: modes:`. A file with those keys at the top loads as a mode with no rules. `examples/` and the docs show the new form.
+- A Skill or an Agent names its mode as `mode` under `metadata: modes:`. The old `modes.mode: <name>` line still reads.
+- One `claude-modes` program serves every session on the computer again, as in 1.4.0. cmod 18 answers the mod's call for it.
+- The mod reads the mode files with cmod's `fs.find`, and the Skills and Agents with `skills.list` and `agents.list`, which also list the ones plugins ship. The program only runs hook scripts.
+- Modes reads everything again as soon as a mode file, a hook script, a Skill, or an Agent changes, instead of before each prompt.
+- Modes needs cmod 18.0.0 and builds on `@cmodjs/core` 18.0.0.
+
 ## [1.4.1]
 
 - Each session runs its own `claude-modes` again, as in 1.3.1. In 1.4.0, new sessions got no modes, because cmod 17.2.1 never answered the mod's call for the shared program. The shared program returns once cmod answers that call.
+
+## [1.4.0]
+
+- One `claude-modes` program serves every session on the computer, instead of one per session. cmod runs it as a `singleInstance` program, and the mod calls it through cmod's `modes/Program` provider, so the program opens no port and needs no token.
+- The mod reads each Agent's and Skill's `modes.mode` metadata with cmod's `fs.find`, so the program no longer reads Skills or Agents.
+- Modes builds on `@cmodjs/core` 16.6.2.
 
 ## [1.3.1]
 
