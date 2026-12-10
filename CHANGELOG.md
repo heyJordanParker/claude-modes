@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.0.3]
+
+- Modes runs on cmod 18.1, and needs cmod 18.1.0 or later.
+
 ## [2.0.2]
 
 - `list_modes` names why Modes could not read the modes also when it never read them, instead of saying only that no modes are defined.
