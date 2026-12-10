@@ -128,13 +128,24 @@ export const modes = defineMod({
       const { definitions } = mod.state.memory
       if (definitions !== null) commands.sync(definitions)
     }
-    const refresh = async () => {
-      try {
-        await link.refresh()
-        syncCommands()
-      } catch (error) {
-        mod.state.memory.failure = `The claude-modes program did not answer: ${messageOf(error)}`
-      }
+    let refreshing: Promise<void> | undefined
+    let isStale = false
+    const refresh = (): Promise<void> => {
+      isStale = true
+      refreshing ??= (async () => {
+        while (isStale) {
+          isStale = false
+          try {
+            await link.refresh()
+            syncCommands()
+          } catch (error) {
+            mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
+          }
+        }
+      })().finally(() => {
+        refreshing = undefined
+      })
+      return refreshing
     }
     const enterAs = (mode: string | undefined, agentId: string | undefined, cause: EntryCause) => {
       if (mode !== undefined) enterMode(mod.state, mode, agentId, cause)
@@ -188,7 +199,7 @@ export const modes = defineMod({
     const startedTasks = new Set<string>()
     sessions.current.goal.beforePrompt(async (message) => {
       if (message.task === undefined) {
-        await refresh()
+        if (mod.state.memory.definitions === null) await refresh()
         startMode(sessions.current.agentType)
         const skill = /^\/([^\s]+)/.exec(message.text)?.[1]
         if (skill !== undefined) enterAs(skillModeOf(mod.state, skill), undefined, { kind: 'skill', name: skill })
@@ -236,7 +247,7 @@ export const modes = defineMod({
       return undefined
     })
     sessions.current.onNotification((notification) => runHooks('Notification', notification, { message: notification.text }))
-    sessions.current.onCwdChange(() => refresh())
+    link.onChange(() => refresh())
 
     void refresh()
 
