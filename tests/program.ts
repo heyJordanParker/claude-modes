@@ -33,6 +33,8 @@ metadata:
       - write: ["**", "!docs/plans/**"]
         reason: Write plans only.
       - command: git commit
+      - tool: WebSearch
+        reason: Proposals cite the code.
 ---
 You are proposing.
 `,

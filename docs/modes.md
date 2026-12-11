@@ -59,10 +59,10 @@ A rule names exactly one target. The patterns follow cmod's permission rules.
 | `write: "**/*.md"` | A change to a matching file, by `Edit`, `Write`, `NotebookEdit`, or a Bash command. |
 | `fetch: "https://api.example.com/**"` | A `WebFetch`, or a Bash command that fetches the URL. |
 | `subagent: explorer` | A subagent type. `'*'` matches every subagent. |
-| `tool: "mcp__github__*"` | A call of a matching tool. |
+| `tool: "mcp__github__*"` | A matching tool. |
 | `skill: deliver` | A Skill, by its name with or without its plugin's name in front. Only `deny` names a Skill. |
 
-A `deny` rule that names a `subagent` or a `skill` hides it from Claude, and refuses a start or a call of it with the mode in the reason. Claude Code sends an agent its Skill listing when the agent starts, so a Skill a mode hides then stays out of that agent's listing after it leaves the mode, and a Skill listed before Claude enters the mode is refused at the call. The agent listing follows the session's mode at each turn. A `subagent` or `skill` pattern uses `*` for any characters, and matches without regard to case.
+A `deny` rule that names a `tool`, a `subagent`, or a `skill` hides it from Claude, and refuses a call or a start of it with the mode in the reason. A mode switch that changes the tools a mode refuses updates the tool list of the session and each running subagent at once, so ToolSearch no longer finds a refused tool. Claude Code sends an agent its Skill listing when the agent starts, so a Skill a mode hides then stays out of that agent's listing after it leaves the mode, and a Skill listed before Claude enters the mode is refused at the call. The agent listing follows the session's mode at each turn. A `tool`, `subagent`, or `skill` pattern uses `*` for any characters, and matches without regard to case.
 
 A pattern is one string or a list. A `read` or `write` pattern is relative to the project, `~/` starts at your home folder, and `/` starts at the root.
 

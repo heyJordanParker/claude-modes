@@ -7,7 +7,7 @@ import type { Gate, ModeSpec, Patterns, Target } from '../protocol.js'
 import type { ModesState } from '../state.js'
 
 const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool', 'skill'] as const
-const offerKeys = { skill: 'skill', agentType: 'subagent' } as const
+const offerKeys = { tool: 'tool', skill: 'skill', agentType: 'subagent' } as const
 
 export function modeRules(state: ModesState): PermissionRules<ModesState> {
   const modes = state.memory.definitions?.modes ?? []
@@ -32,7 +32,6 @@ export function modeOffers(): Job<void, ModesState> {
 }
 
 export function offerRefusal(state: ModesState, offer: Pick<Offer, 'task' | 'kind' | 'name'>): string | undefined {
-  if (offer.kind === 'tool') return undefined
   const mode = modeOf(state, offer.task)
   const key = offerKeys[offer.kind]
   const gate = mode?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf(denied[key]), offer.name))
@@ -66,7 +65,7 @@ export function modeTransitions(): Job<void, ModesState> {
         const mode = modeOf(job.mod.state, call.agentId)
         for (const { enter, ...target } of mode?.after ?? []) {
           if ((await decidePermission({ deny: [target as Rule<ModesState>] }, call, workspace, job.mod, async (run) => run())) === undefined) continue
-          enterMode(job.mod.state, enter, call.agentId, { kind: 'transition', name: `${mode?.name ?? ''} after ${describe(target)}` })
+          enterMode(job.mod, enter, call.agentId, { kind: 'transition', name: `${mode?.name ?? ''} after ${describe(target)}` })
           return [`The session is now in ${enter} mode.`]
         }
         return []

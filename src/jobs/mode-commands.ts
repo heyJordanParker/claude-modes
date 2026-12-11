@@ -35,7 +35,7 @@ export function modeCommands(): Job<ModeCommands, ModesState> {
                 reply: async () => {
                   if (!mod.state.memory.definitions?.modes.some(({ name }) => name === mode.name)) return `/${mode.name} no longer applies: its mode file is gone.`
                   try {
-                    enterMode(mod.state, mode.name, undefined, { kind: 'command', name: mode.name })
+                    enterMode(mod, mode.name, undefined, { kind: 'command', name: mode.name })
                     return undefined
                   } catch (error) {
                     return `/${mode.name} failed: ${messageOf(error)}`

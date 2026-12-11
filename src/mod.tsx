@@ -76,7 +76,7 @@ export const modes = defineMod({
 
     const enter = (mode: string, cause: EntryCause): string | undefined => {
       try {
-        enterMode(mod.state, mode, undefined, cause)
+        enterMode(mod, mode, undefined, cause)
         return undefined
       } catch (error) {
         return messageOf(error)
@@ -151,7 +151,7 @@ export const modes = defineMod({
       return refreshing
     }
     const enterAs = (mode: string | undefined, agentId: string | undefined, cause: EntryCause) => {
-      if (mode !== undefined) enterMode(mod.state, mode, agentId, cause)
+      if (mode !== undefined) enterMode(mod, mode, agentId, cause)
     }
 
     const runHooks = async (name: string, place: { readonly task?: string | undefined; readonly agentType?: string | undefined; readonly cwd?: string | undefined }, fields: Fields, commandLines: readonly (readonly string[])[] = []) => {
@@ -168,7 +168,7 @@ export const modes = defineMod({
         ...fields,
       }
       const effects = await link.hook(name, input, { session: { id: sessions.current.id, projectRoot: sessions.current.project, cwd }, mode, agentId: place.task, commands: commandLines })
-      for (const effect of effects) if ('enter' in effect) enterMode(mod.state, effect.enter, place.task, { kind: 'hook', name: effect.hook })
+      for (const effect of effects) if ('enter' in effect) enterMode(mod, effect.enter, place.task, { kind: 'hook', name: effect.hook })
       return effects
     }
     const toldRules = (agentId: string | undefined, always: boolean) => {
@@ -257,7 +257,7 @@ export const modes = defineMod({
     return {
       current: async ({ agentId }: { readonly agentId?: string }) => ({ mode: modeNameOf(mod.state, agentId) ?? null }),
       enter: async ({ mode, agentId, by }: { readonly mode: string; readonly agentId?: string; readonly by: string }) => {
-        enterMode(mod.state, mode, agentId, { kind: 'mod', name: by })
+        enterMode(mod, mode, agentId, { kind: 'mod', name: by })
         return { mode }
       },
       modes: async () => ({ modes: (mod.state.memory.definitions?.modes ?? []).map(({ name, description, order }) => ({ name, description, order })) }),

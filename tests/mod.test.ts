@@ -71,6 +71,7 @@ test('Claude lists the modes in order, with their gates, and the mode the sessio
       '- propose: plan before you build',
       '  refuses edits to ** except docs/plans/**',
       '  refuses git commit',
+      '  refuses the WebSearch tool',
       '- build (the session is in it)',
       '  refuses every subagent',
       '  refuses the deliver* except deliver-notes Skill',
@@ -119,7 +120,7 @@ test('/mode moves to the next mode, the hotkey to the one after, and build refus
   expect(await tested.type('/mode')).toEqual({})
   const listed = await claudeCodeOf(tested).fire('agent.offer', { agent: 'explorer' } as never)
   expect(tested.state.session.modes.main).toBe('build')
-  expect(listed).toEqual({ isOffered: false })
+  expect(listed).toMatchObject({ isOffered: false })
 
   await tested.hotkey('cycle')
   expect(tested.state.session.modes.main).toBe('commit')
@@ -174,10 +175,30 @@ test('a mode hides the Skills and Agent types its deny names, and offers the res
   const inPropose = await claudeCodeOf(tested).fire('agent.offer', { agent: 'explorer' } as never)
   await tested.type('/build')
 
-  expect(inPropose).toEqual({ isOffered: true })
+  expect(inPropose).toMatchObject({ isOffered: true })
   expect(await claudeCodeOf(tested).fire('tool.call', skillCall('tools:deliver-release'))).toEqual({ deny: 'build mode refuses the deliver* except deliver-notes Skill. Building ships nothing.' })
   expect(await claudeCodeOf(tested).fire('tool.call', skillCall('deliver-notes'))).not.toHaveProperty('deny')
-  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'Read' } as never)).toEqual({ isOffered: true })
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'Read' } as never)).toMatchObject({ isOffered: true })
+})
+
+test('a mode hides the tools its deny names, and a switch that changes them updates the tool list at once', async () => {
+  const { tested } = await started()
+  const invalidations = () => tested.calls.filter(({ call }) => call === 'ui.invalidate').length
+  const inPropose = await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)
+  const refused = await claudeCodeOf(tested).fire('tool.call', { tool: 'WebSearch', input: { query: 'modes' }, tool_use_id: 'toolu_search' } as never)
+  const beforeBuild = invalidations()
+
+  await tested.type('/build')
+  await tested.settle()
+  const afterBuild = invalidations()
+  await tested.type('/commit')
+  await tested.settle()
+
+  expect(inPropose).toMatchObject({ isOffered: false })
+  expect(refused).toEqual({ deny: 'propose mode refuses the WebSearch tool. Proposals cite the code.' })
+  expect(afterBuild).toBeGreaterThan(beforeBuild)
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)).toMatchObject({ isOffered: true })
+  expect(invalidations()).toBe(afterBuild)
 })
 
 test('a subagent is offered what its own mode allows', async () => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.0]
+
+- A `deny` rule that names a `tool` hides the tool from Claude and from ToolSearch, and a mode switch updates the tool list of the session and each running subagent at once.
+- Modes runs on cmod 20.2, and needs cmod 20.2.0 or later.
+
 ## [2.1.0]
 
 - A `deny` rule that names a `subagent` or the new `skill` target hides it from Claude, and refuses a start or a call of it with the mode in the reason.
