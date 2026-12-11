@@ -23,6 +23,6 @@
     "check": "cmod check"
   },
   "dependencies": {
-    "@cmodjs/core": "^20.2.0"
+    "@cmodjs/core": "^20.3.0"
   }
 }

@@ -11,7 +11,7 @@
   "supportUrl": "https://github.com/heyJordanParker/claude-modes/issues",
   "license": "MIT",
   "keywords": ["modes", "hooks", "permissions", "cmod"],
-  "dependencies": [{ "name": "cmod", "version": ">=20.2.0" }],
+  "dependencies": [{ "name": "cmod", "version": ">=20.3.0" }],
   "types": "./types/index.d.ts",
   "userConfig": {
     "defaultMode": {
