@@ -46,6 +46,8 @@ function listing(paths: readonly string[]) {
 
 const check = (tool: string, input: Record<string, unknown>) => ({ tool, input, tool_use_id: `toolu_${tool}` }) as never
 
+const skillCall = (skill: string, agentId?: string) => ({ tool: 'Skill', skill, tool_use_id: `toolu_${skill}`, ...(agentId === undefined ? {} : { agentId }) }) as never
+
 const rule = (id: string, mode?: string): ListedRule => ({ id, description: id, severity: 'error', metadata: mode === undefined ? {} : { mode } })
 
 test('a session starts in the first mode, Claude reads its rules, and the widget shows it', async () => {
@@ -71,6 +73,7 @@ test('Claude lists the modes in order, with their gates, and the mode the sessio
       '  refuses git commit',
       '- build (the session is in it)',
       '  refuses every subagent',
+      '  refuses the deliver* except deliver-notes Skill',
       '- commit',
       '  lasts one turn',
       '  enters propose after git commit',
@@ -114,9 +117,9 @@ test('/mode moves to the next mode, the hotkey to the one after, and build refus
   const { tested } = await started()
 
   expect(await tested.type('/mode')).toEqual({})
-  const dispatch = await tested.fire('tool.check', check('Agent', { subagent_type: 'explorer', prompt: 'look' }), { decision: 'allow' })
+  const listed = await claudeCodeOf(tested).fire('agent.offer', { agent: 'explorer' } as never)
   expect(tested.state.session.modes.main).toBe('build')
-  expect(dispatch).toEqual({ decision: 'deny', reason: 'build mode refuses every subagent.' })
+  expect(listed).toEqual({ isOffered: false })
 
   await tested.hotkey('cycle')
   expect(tested.state.session.modes.main).toBe('commit')
@@ -164,6 +167,34 @@ test('a hook script asks before a tool call, and its context reaches Claude with
 
   expect(shell).toEqual({ decision: 'ask', reason: 'Shell commands need a look.' })
   expect(read).toEqual({ result: 'export {}', context: ['<modes_mod>\nReading /work/a.ts.\n</modes_mod>'] })
+})
+
+test('a mode hides the Skills and Agent types its deny names, and offers the rest, the mode in each reason', async () => {
+  const { tested } = await started()
+  const inPropose = await claudeCodeOf(tested).fire('agent.offer', { agent: 'explorer' } as never)
+  await tested.type('/build')
+
+  expect(inPropose).toEqual({ isOffered: true })
+  expect(await claudeCodeOf(tested).fire('tool.call', skillCall('tools:deliver-release'))).toEqual({ deny: 'build mode refuses the deliver* except deliver-notes Skill. Building ships nothing.' })
+  expect(await claudeCodeOf(tested).fire('tool.call', skillCall('deliver-notes'))).not.toHaveProperty('deny')
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'Read' } as never)).toEqual({ isOffered: true })
+})
+
+test('a subagent is offered what its own mode allows', async () => {
+  const { tested } = await started({ claudeFiles: { 'agents/explorer.md': '---\nmetadata:\n  modes:\n    mode: propose\n---\n' }, defaultMode: 'build' })
+  const task = await tested.startSubagent({ title: 'Map the code', agentType: 'explorer' })
+  await tested.raise.beforePrompt({ text: 'map it' }, { task })
+
+  expect(await claudeCodeOf(tested).fire('tool.call', skillCall('deliver', task))).not.toHaveProperty('deny')
+  expect(await claudeCodeOf(tested).fire('tool.call', skillCall('deliver'))).toEqual({ deny: 'build mode refuses the deliver* except deliver-notes Skill. Building ships nothing.' })
+})
+
+test('only a deny rule names a Skill', async () => {
+  const { tested } = await started({ claudeFiles: { 'cmods/modes/careful.md': '---\nmetadata:\n  modes:\n    ask:\n      - skill: deliver\n---\n' } })
+
+  const listed = (await tested.callTool('list_modes', {})) as { readonly result: string }
+
+  expect(listed.result).toContain('/test/home/.claude/cmods/modes/careful.md: ask[0] names a skill. Only a deny rule names a Skill.')
 })
 
 test("a subagent's first prompt gives it the SubagentStart hook scripts' context, with its agent type, and its mode", async () => {

@@ -42,6 +42,8 @@ metadata:
     order: 2
     deny:
       - subagent: "*"
+      - skill: ["deliver*", "!deliver-notes"]
+        reason: Building ships nothing.
 ---
 You are building.
 `,

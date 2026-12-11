@@ -33,7 +33,7 @@ The mod keeps the mode of the session and of each subagent in cmod's `session` s
 
 ## Gates and rules
 
-The mod's state holds the mode of the session and of each subagent. cmod's `permissions` job reads the rules from that state before every call, so a rule applies only while its mode is the caller's mode. A rule's `!` patterns are cmod's own, so a mode file writes what cmod's permissions write.
+The mod's state holds the mode of the session and of each subagent. cmod's `permissions` job reads the rules from that state before every call, so a rule applies only while its mode is the caller's mode. A rule's `!` patterns are cmod's own, so a mode file writes what cmod's permissions write. A `deny` rule that names a `subagent` or a `skill` answers cmod's `beforeOffer` instead, which keeps it out of the agent's lists and refuses a call of it with the same reason.
 
 cmod's `prompt` job gives Claude the mode's rules at the start of the conversation, and adds them again as a note each time the mode changes. A subagent does not read the main conversation's notes, so the mod gives each subagent its mode's rules when it starts, and again with its next tool call after a Skill moves it to another mode.
 

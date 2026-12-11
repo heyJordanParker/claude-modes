@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.0]
+
+- A `deny` rule that names a `subagent` or the new `skill` target hides it from Claude, and refuses a start or a call of it with the mode in the reason.
+- Modes runs on cmod 20.1, and needs cmod 20.1.0 or later.
+
 ## [2.0.4]
 
 - Modes runs on cmod core 19.

@@ -9,7 +9,7 @@ import { parseShell } from '../node_modules/@cmodjs/core/shell.js'
 import { answersOf } from './answers.js'
 import { connect } from './connection.js'
 import { modeCommands, nextMode } from './jobs/mode-commands.js'
-import { factsOf, modeRules, modeTransitions } from './jobs/mode-gates.js'
+import { factsOf, modeOffers, modeRules, modeTransitions } from './jobs/mode-gates.js'
 import { ruleModes } from './jobs/rule-modes.js'
 import { enterMode, modeNameOf, modeOf, rulesToTell, skillModeOf } from './mode-state.js'
 import { rulesOf, type EntryCause } from './protocol.js'
@@ -66,6 +66,7 @@ export const modes = defineMod({
     const link = connect(mod)
     const commands = mod.use(modeCommands())
     mod.use(permissions(modeRules))
+    mod.use(modeOffers())
     mod.use(modeTransitions())
     mod.use(ruleModes())
     mod.use(prompt({ name: 'Mode', prompt: (_input, current) => {

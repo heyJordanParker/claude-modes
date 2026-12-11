@@ -2,7 +2,7 @@ import type { AgentInfo, FileMatch, SkillInfo } from '../node_modules/@cmodjs/co
 import { basename } from '../node_modules/@cmodjs/core/path.js'
 import { modeColors, modeName, type Definitions, type Gate, type HookScripts, type ModeColor, type ModeSpec, type Patterns, type Problem, type Target, type Transition } from './protocol.js'
 
-const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool'] as const
+const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool', 'skill'] as const
 const modeKeys = new Set(['order', 'color', 'deny', 'ask', 'lasts', 'after'])
 
 export function definitionsOf(scripts: HookScripts, files: readonly FileMatch[], agents: readonly AgentInfo[], skills: readonly SkillInfo[]): Definitions {
@@ -88,6 +88,7 @@ function targetOf(rule: Record<string, unknown>, where: string): Target & { read
   const keys = targetKeys.filter((key) => rule[key] !== undefined)
   const [key] = keys
   if (key === undefined || keys.length > 1) throw new Error(`${where} names ${keys.length === 0 ? 'no target' : keys.join(' and ')}. Name exactly one of ${targetKeys.join(', ')}.`)
+  if (key === 'skill' && !where.startsWith('deny')) throw new Error(`${where} names a skill. Only a deny rule names a Skill.`)
   return { key, [key]: patternsOf(rule[key], `${where}.${key}`) }
 }
 

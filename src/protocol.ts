@@ -7,6 +7,7 @@ export type Target = {
   readonly fetch?: Patterns
   readonly subagent?: Patterns
   readonly tool?: Patterns
+  readonly skill?: Patterns
 }
 
 export type Gate = Target & {
