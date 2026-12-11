@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.6]
+
+- rulebook runs only the current mode's rules even when the session stalls for a moment. Modes' answer to rulebook's check no longer gives up after 1 second.
+
 ## [2.2.5]
 
 - A fork keeps its mode when it starts while the cmod plugin is still starting, because Modes runs on @cmodjs/core 20.9.1.
