@@ -156,6 +156,14 @@ test('a hook script answers the prompt it names, and a saved change applies to t
   expect(await tested.raise.beforePrompt({ text: 'hi' })).toEqual({ note: 'Reply in French.' })
 })
 
+test('a session starts without waiting on the hook scripts, and the context of a SessionStart script reaches Claude with the first prompt', async () => {
+  const { tested } = await started({ isStarted: false, files: { 'cmods/modes/hooks/welcome.ts': "export default { on: 'SessionStart', run: (input) => ({ context: `The session began from ${input.source}.` }) }\n" } })
+
+  expect(await tested.raise.beforeSessionStart({ source: 'fork' })).toBeUndefined()
+  expect(await tested.raise.beforePrompt({ text: 'hi' })).toEqual({ note: 'The session began from fork.' })
+  expect(await tested.raise.beforePrompt({ text: 'again' })).toBeUndefined()
+})
+
 test('a hook script asks before a tool call, and its context reaches Claude with the call', async () => {
   const { tested } = await started({
     files: { 'cmods/modes/hooks/careful.ts': "export default { on: 'PreToolUse', run: (input) => input.tool_name === 'Bash' ? { ask: 'Shell commands need a look.' } : { context: `Reading ${input.files.read[0]}.` } }\n" },

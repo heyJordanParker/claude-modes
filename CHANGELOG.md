@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.2.4]
+
+- A session starts without waiting on Modes. The `SessionStart` hook scripts run as it starts, and Claude reads their context with the next prompt, so a fork's first message no longer waits about 30 seconds.
+- The first prompt waits for one read of the mode files, not for the extra reads that file changes start while it runs.
+- Modes runs on @cmodjs/core 20.9.
+
 ## [2.2.3]
 
 - A new session's first prompt, such as the mail a fork starts on, carries the mode note, because Modes runs on @cmodjs/core 20.8.

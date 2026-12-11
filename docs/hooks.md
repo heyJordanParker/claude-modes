@@ -47,6 +47,8 @@ export default defineHook({
 | `SessionEnd` | `reason` | none |
 | `Notification` | `message` | none |
 
+A session starts without waiting on its `SessionStart` scripts. They run as it starts, and Claude reads their `context` with the session's next prompt.
+
 `files` lists `read` and `changed`, the absolute paths the call reads and changes, Bash commands included. Inside a subagent, `agent_id` and `agent_type` name it.
 
 | Effect | What happens |
