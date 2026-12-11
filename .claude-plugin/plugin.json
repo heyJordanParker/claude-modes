@@ -1,7 +1,7 @@
 {
   "name": "modes",
   "displayName": "Modes",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Define your own modes and hooks for Claude Code in Markdown and TypeScript files, and switch modes with one key.",
   "author": {
     "name": "Jordan Parker"
@@ -11,7 +11,7 @@
   "supportUrl": "https://github.com/heyJordanParker/claude-modes/issues",
   "license": "MIT",
   "keywords": ["modes", "hooks", "permissions", "cmod"],
-  "dependencies": [{ "name": "cmod", "version": ">=20.3.0" }],
+  "dependencies": [{ "name": "cmod", "version": ">=20.4.0" }],
   "types": "./types/index.d.ts",
   "userConfig": {
     "defaultMode": {
