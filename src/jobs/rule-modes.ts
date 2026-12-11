@@ -16,13 +16,10 @@ export function ruleModes(): Job<void, ModesState> {
       const rulebooks = await providers('rulebook/Rules')
       for (const listener of listeners) listener.remove()
       listeners = rulebooks.map((rulebook) =>
-        rulebook.beforeCheck(
-          (check) => {
-            const rules = offRules(mod.state, check)
-            return rules === undefined ? undefined : { rules }
-          },
-          { timeoutMs: 1000 },
-        ),
+        rulebook.beforeCheck((check) => {
+          const rules = offRules(mod.state, check)
+          return rules === undefined ? undefined : { rules }
+        }),
       )
     }
     const logFailure = (step: string) => (error: unknown) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: 'error' })

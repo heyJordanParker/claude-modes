@@ -51,6 +51,6 @@ The mod reads everything again when cmod's `fs.onChange` sees a file change in a
 
 ## rulebook's checks
 
-rulebook runs every check, and asks each `beforeCheck` listener on its `rulebook/Rules` interface before it checks a call or a reply. Modes answers `'off'` for each rule whose `metadata.mode` names a mode other than the mode of the agent the check is for, the subagent's when the check names a `task`, else the main agent's. It answers within 1 second, and an answer that fails runs every rule. rulebook knows nothing of modes, and Modes runs no check of its own.
+rulebook runs every check, and asks each `beforeCheck` listener on its `rulebook/Rules` interface before it checks a call or a reply. Modes answers `'off'` for each rule whose `metadata.mode` names a mode other than the mode of the agent the check is for, the subagent's when the check names a `task`, else the main agent's. It answers from the mode in session state, with no call, and keeps cmod's 10 second limit, because the runtime Modes runs in stalled for up to 2.3 seconds in a live session, and an answer that misses its limit runs every rule. rulebook knows nothing of modes, and Modes runs no check of its own.
 
 Modes lists rulebook's providers when it starts, and again at each `Change` that cmod's `cmod/Providers` tells for `rulebook/Rules`. Each time it removes its old listeners and listens on every provider in the list, so a rulebook that reloads gets a listener again.

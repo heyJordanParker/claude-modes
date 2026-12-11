@@ -1,6 +1,6 @@
 {
   "name": "claude-modes",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "description": "The Modes program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
