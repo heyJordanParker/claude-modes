@@ -360,7 +360,7 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "20.9.0";
+var coreVersion = "20.9.1";
 var oldestCmodVersion = "20.6.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
@@ -6071,6 +6071,8 @@ var drawsPerMs = 1000;
 var cmodWaitMs = 60000;
 var cmodSlowCheckMs = 1e4;
 var startHoldMs = hookMs / 2;
+var parentAskMs = 60000;
+var parentRetryMs = 1000;
 var stallTicks = 3;
 var stallMs = 60000;
 var settingsLoadMs = 500;
@@ -6790,12 +6792,19 @@ async function createMod(definition, runtime) {
   const askParent = async () => {
     if (definition.name === cmodPluginName)
       return;
-    try {
-      const parent = await claude.cmod.call({ to: cmodPluginName, method: "forkParent", input: null });
-      return SessionId.is(parent) ? parent : undefined;
-    } catch (error) {
-      claude.ui.warn("fork:values", `${definition.name} starts without the session values of the conversation it was forked from: ${messageOf(error)}`);
-      return;
+    const givesUpAt = await claude.clock.now() + parentAskMs;
+    for (;; ) {
+      try {
+        const parent = await claude.cmod.call({ to: cmodPluginName, method: "forkParent", input: null });
+        return SessionId.is(parent) ? parent : undefined;
+      } catch (error) {
+        if (isStillInstalling(cmodPluginName, error) && await claude.clock.now() < givesUpAt) {
+          await new Promise((resolve) => claude.clock.after(parentRetryMs, resolve));
+          continue;
+        }
+        claude.ui.warn("fork:values", `${definition.name} starts without the session values of the conversation it was forked from: ${messageOf(error)}`);
+        return;
+      }
     }
   };
   const forkParent = () => parentAsked ??= askParent().then((parent) => {
@@ -8186,7 +8195,7 @@ function defineMod(definition) {
 
 // node_modules/@cmodjs/core/path.js
 import { basename as basename5, dirname as dirname3, extname, isAbsolute, join, normalize, relative, resolve as resolve8 } from "./cmod-vendor.js";
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/answers.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -8465,7 +8474,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/protocol.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/protocol.ts
 var modeColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 var modeName = /^[A-Za-z0-9_-]{1,64}$/;
 function rulesOf(mode) {
@@ -8474,7 +8483,7 @@ function rulesOf(mode) {
 `);
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/definitions.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/definitions.ts
 var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var modeKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
@@ -8602,7 +8611,7 @@ function transitionOf(rule, where) {
   return { ...target, enter };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/connection.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/connection.ts
 function connect(mod) {
   const claudeModes = mod.use(program({ command: ["claude-modes", "serve"], singleInstance: true }));
   const provider = () => claudeModes.provider("modes/Program");
@@ -8638,7 +8647,7 @@ function connect(mod) {
   return connection;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/mode-state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/mode-state.ts
 function modeNameOf(state, agentId) {
   const { modes } = state.session;
   return (agentId === undefined ? undefined : modes.agents[agentId]) ?? modes.main;
@@ -8683,7 +8692,7 @@ function rulesToTell(state, agentId, always) {
   return mode;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/jobs/mode-commands.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/jobs/mode-commands.ts
 var ownCommands = new Set(["mode", "modes"]);
 function nextMode(definitions, current) {
   const names = definitions?.modes.map(({ name }) => name) ?? [];
@@ -8725,7 +8734,7 @@ function modeCommands() {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/jobs/mode-gates.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/jobs/mode-gates.ts
 var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var offerKeys = { tool: "tool", skill: "skill", agentType: "subagent" };
 function modeRules(state) {
@@ -8815,7 +8824,7 @@ function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/jobs/rule-modes.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/jobs/rule-modes.ts
 function offRules(state, check) {
   const mode = modeNameOf(state, check.task);
   const off = check.rules.filter(({ metadata }) => typeof metadata["mode"] === "string" && metadata["mode"] !== mode).map(({ id }) => [id, "off"]);
@@ -8841,7 +8850,7 @@ function ruleModes() {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/state.ts
 var initialState = {
   memory: {
     definitions: null,
@@ -8857,7 +8866,7 @@ var initialState = {
   }
 };
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/components/settings-tab.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/components/settings-tab.tsx
 function SettingsTab({ mod, enter, defaultMode }) {
   const { definitions, failure } = mod.state.memory;
   const { modes } = mod.state.session;
@@ -8932,7 +8941,7 @@ function ModeLine({ mode, isCurrent, enter }) {
   }, `    ${fact}`)));
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/views/modes.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/views/modes.tsx
 function modesView(enter, defaultMode) {
   return {
     id: "modes",
@@ -8959,7 +8968,7 @@ function shownTab(mod) {
   return mod.state.memory.modeTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/widgets/mode.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/widgets/mode.tsx
 function modeWidget(cycle) {
   return {
     id: "mode",
@@ -8982,7 +8991,7 @@ function modeWidget(cycle) {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/src/mod.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -9252,7 +9261,7 @@ var modes = defineMod({
   }
 });
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-LUgDcA/release/hooks/register.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-CNEDvu/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, modes, options);
   registerPermissionCheck(addHook);

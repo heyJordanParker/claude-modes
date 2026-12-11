@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.5]
+
+- A fork keeps its mode when it starts while the cmod plugin is still starting, because Modes runs on @cmodjs/core 20.9.1.
+
 ## [2.2.4]
 
 - A session starts without waiting on Modes. The `SessionStart` hook scripts run as it starts, and Claude reads their context with the next prompt, so a fork's first message no longer waits about 30 seconds.
