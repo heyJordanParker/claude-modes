@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.3]
+
+- A new session's first prompt, such as the mail a fork starts on, carries the mode note, because Modes runs on @cmodjs/core 20.8.
+
 ## [2.2.2]
 
 - Modes runs on cmod 20.6, and needs cmod 20.6.0 or later.

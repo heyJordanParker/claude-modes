@@ -1,6 +1,6 @@
 {
   "name": "claude-modes",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "The Modes program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
@@ -27,6 +27,6 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "@cmodjs/core": "^20.6.0"
+    "@cmodjs/core": "^20.8.0"
   }
 }
