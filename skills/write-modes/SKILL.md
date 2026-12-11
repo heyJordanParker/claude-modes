@@ -35,7 +35,8 @@ The rules Claude reads while the mode lasts, in plain sentences.
 ```
 
 - Every key is optional. `description` sits at the top of the frontmatter. `order`, `color`, `deny`, `ask`, `lasts`, and `after` sit under `metadata: modes:`, and no other key does there. `color` is one of an Agent's colors: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`.
-- Each rule names exactly one target: `command`, `read`, `write`, `fetch`, `subagent`, or `tool`. A pattern is a string or a list.
+- Each rule names exactly one target: `command`, `read`, `write`, `fetch`, `subagent`, `tool`, or `skill`. A pattern is a string or a list. Only `deny` names a `skill`.
+- A `deny` rule that names a `subagent` or a `skill` hides it from Claude.
 - A pattern that starts with `!` leaves calls out, and a rule needs one pattern without `!`.
 - `after` rules name one target and `enter`, a mode that a file defines.
 

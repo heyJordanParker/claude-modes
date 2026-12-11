@@ -360,8 +360,8 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "19.0.3";
-var oldestCmodVersion = "18.1.0";
+var coreVersion = "20.1.0";
+var oldestCmodVersion = "20.1.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
 }
@@ -469,7 +469,6 @@ function isObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 var claudeCodeHarness = HarnessId.parse("claude-code");
-var listNames = ["tools", "agentTypes", "skills"];
 function releaseOf(value) {
   if (!isObject(value))
     throw new Error("release takes { idleAfterMs, holdWhileShownMs, maxBackgroundHoldMs }.");
@@ -492,28 +491,23 @@ var settingCommands = { title: "rename", color: "color" };
 var startSettings = ["model", "effort"];
 function updateOf(input) {
   if (!isObject(input))
-    throw new Error("update takes { title, color, metadata, release, tools, agentTypes, skills }.");
-  const named = [...Object.keys(settingCommands), "metadata", "release", ...listNames];
+    throw new Error("update takes { title, color, metadata, release }.");
+  const named = [...Object.keys(settingCommands), "metadata", "release"];
   const unknown = Object.keys(input).filter((key) => !named.includes(key));
   const atStart = unknown.filter((key) => startSettings.includes(key));
   if (atStart.length > 0)
     throw new Error(`update takes no ${atStart.join(" or ")}: Claude Code's /model and /effort change the person's default for every new session, so a session takes its ${atStart.join(" and ")} when it starts or forks.`);
   if (unknown.length > 0)
-    throw new Error(`update takes title, color, metadata, release, tools, agentTypes, and skills, not ${unknown.join(", ")}.`);
+    throw new Error(`update takes title, color, metadata, and release, not ${unknown.join(", ")}.`);
   if (input["release"] !== undefined && input["release"] !== null)
     releaseOf(input["release"]);
-  for (const name of listNames) {
-    const list = input[name];
-    if (list !== undefined && list !== null && !isTextList(list))
-      throw new Error(`update takes ${name} as a list of names, or null to allow everything again.`);
-  }
   for (const key of Object.keys(settingCommands)) {
     const value = input[key];
     if (value !== undefined && (typeof value !== "string" || value.trim() === ""))
       throw new Error(`update takes ${key} as text.`);
   }
   if (Object.values(input).every((value) => value === undefined))
-    throw new Error("update needs a change: title, color, metadata, release, tools, agentTypes, or skills.");
+    throw new Error("update needs a change: title, color, metadata, or release.");
   return input;
 }
 var cmodPluginName = "cmod";
@@ -603,6 +597,8 @@ var searchLimit = 50;
 
 // node_modules/@cmodjs/core/session/session.js
 var Session = "session";
+var Mail = "mail";
+var Offer = "offer";
 var sessionEvents = {
   Message: "message",
   Prompt: "prompt",
@@ -620,9 +616,11 @@ var sessionEvents = {
   TurnEnd: "turnEnd",
   SubagentStart: "taskStart",
   SubagentEnd: "taskEnd",
-  UsageChange: "usageChange"
+  UsageChange: "usageChange",
+  Mail: "mail",
+  Offer: "offer"
 };
-var beforeEvents = ["Prompt", "Note", "Skill", "InstructionFile", "AttachedFile", "Reply", "ToolCall", "ToolResult", "Notice", "SubagentStart", "TurnEnd", "ContextEnd"];
+var beforeEvents = ["Prompt", "Note", "Skill", "InstructionFile", "AttachedFile", "Reply", "ToolCall", "ToolResult", "Notice", "SubagentStart", "TurnEnd", "ContextEnd", "Mail", "Offer"];
 var processEvents = {
   ProjectSetup: { on: "Setup", before: "Setup" },
   SessionStart: { on: "SessionStart", before: "SessionStart" },
@@ -2792,6 +2790,8 @@ function withAnswer(change, answer) {
     return { ...change, message: { ...change.message, text: answer.text } };
   if (change.type === Message && answer.input !== undefined && change.message.type === ToolCall)
     return { ...change, message: { ...change.message, input: answer.input } };
+  if (change.type === Mail)
+    return answer.text === undefined ? change : { ...change, mail: { ...change.mail, text: answer.text } };
   if (change.type === SubagentStart) {
     const { agentType, model } = answer.owner ?? {};
     return { ...change, task: { ...change.task, ...answer.title === undefined ? {} : { title: answer.title }, ...agentType === undefined ? {} : { agentType }, ...model === undefined ? {} : { model } } };
@@ -2811,10 +2811,12 @@ var beforeAnswerKeys = {
   notice: ["text"],
   taskStart: ["prompt", "title", "owner", "isAsync", "refuse"],
   turnEnd: ["refuse", "note"],
-  contextEnd: ["refuse", "summary"]
+  contextEnd: ["refuse", "summary"],
+  mail: ["text", "session", "refuse"],
+  offer: ["refuse"]
 };
 function foldBefore(event, change, askers, report) {
-  return foldAnswers(methodOf("before", event), beforeAnswerKeys[event], ["refuse", "result"], change, askers, report, withAnswer);
+  return foldAnswers(methodOf("before", event), beforeAnswerKeys[event], ["refuse", "result", "session"], change, askers, report, withAnswer);
 }
 function takenAnswer(method, takes, answer) {
   if (answer === undefined || answer === null || answer === false)
@@ -4509,6 +4511,10 @@ function payloadOf(change) {
   }
   if ("usage" in change)
     return change.usage;
+  if ("mail" in change)
+    return change.mail;
+  if ("offer" in change)
+    return change.offer;
   return change.goal;
 }
 function isHeardBy(event, matcher, change) {
@@ -4529,6 +4535,8 @@ function taskOfChange(change) {
     return change.context.task;
   if (change.type === GoalChange)
     return change.goal.task;
+  if (change.type === Offer)
+    return change.offer.task;
   return;
 }
 function ownerOfChange(change) {
@@ -4692,7 +4700,7 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       return add(into, scope, event, named, args, subscribe);
     };
     return Object.fromEntries([
-      ...Object.entries(sessionEvents).map(([named, event]) => [`on${named}`, method(listening, `on${named}`, event)]),
+      ...Object.entries(sessionEvents).filter(([named]) => named !== "Offer").map(([named, event]) => [`on${named}`, method(listening, `on${named}`, event)]),
       ...hasBefore ? beforeEvents.map((named) => [`before${named}`, method(deciding, `before${named}`, sessionEvents[named])]) : []
     ]);
   };
@@ -4776,6 +4784,10 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
       return subagentOf(session, change.task);
     if ("usage" in change)
       return change.usage;
+    if ("mail" in change)
+      return change.mail;
+    if ("offer" in change)
+      return change.offer;
     return change.goal;
   };
   const act = (session, action, input, owned) => call(conversationMethods.act, { session: owned?.session ?? session, action, input, ...owned === undefined ? {} : { task: owned.task } });
@@ -4854,9 +4866,6 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
     const data = Object.defineProperties({}, {
       ...Object.fromEntries(Object.keys(sessionFields).map((key) => [key, field(() => read()[key])])),
       native: field(() => nativeOf(read().harness, read().id)),
-      tools: field(() => read().lists?.tools),
-      agentTypes: field(() => read().lists?.agentTypes),
-      skills: field(() => read().lists?.skills),
       process: field(() => processOf(read())),
       releasePolicy: field(() => withRelease(defaultReleasePolicy, read().release))
     });
@@ -4994,7 +5003,6 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
     const parent = session === current.id ? current : known.get(session);
     const isBackground = data.isBackground === true;
     return sessionOf(() => {
-      const lists = isBackground ? known.get(data.id)?.lists : (session === current.id ? current : known.get(session))?.taskLists?.[data.id];
       return {
         id: ownedSession(data),
         title: data.title,
@@ -5005,7 +5013,6 @@ function createSessionsClient({ name, claude, report, hearChanges, hookOn, route
         ...isBackground ? { parent: session } : {},
         isHeadless: isBackground ? known.get(data.id)?.isHeadless ?? false : parent?.isHeadless ?? false,
         metadata: (isBackground ? known.get(data.id)?.metadata : undefined) ?? {},
-        ...lists === undefined ? {} : { lists },
         cwd: parent?.cwd ?? "",
         isRunning: data.closedAt === undefined && (isBackground || (parent?.isRunning ?? true)),
         startedAt: data.openedAt,
@@ -5637,6 +5644,10 @@ function createModBoard({ served, session }) {
     label: async (id, change) => served().label(await session(), id, change),
     react: async (id, emoji, options) => served().react(await session(), id, emoji, options),
     schedule: async (target, input) => served().schedule(await session(), target, input),
+    schedules: async (query) => served().schedules(await session(), query),
+    cancelSchedule: async (id) => served().cancelSchedule(await session(), id),
+    pauseSchedule: async (id) => served().pauseSchedule(await session(), id),
+    resumeSchedule: async (id) => served().resumeSchedule(await session(), id),
     thread: async (id, range) => served().thread(await session(), id, range),
     threads: async (query) => served().threads(await session(), query),
     tasks: {
@@ -5657,7 +5668,14 @@ function createModBoard({ served, session }) {
       snooze: async (id, until) => served().inboxSnooze(await session(), id, until),
       follow: async (target) => served().inboxFollow(await session(), target)
     },
-    poll: async (query) => served().poll(await session(), query)
+    poll: async (query) => served().poll(await session(), query),
+    onEvent: (...args) => served().onEvent(...args),
+    beforePost: (...args) => {
+      const hasMatcher = typeof args[1] === "function";
+      const listener = hasMatcher ? args[1] : args[0];
+      const own = async (write, signal) => write.session === await session() ? listener(write, signal) : undefined;
+      return served().beforePost(...hasMatcher ? [args[0], own, args[2]] : [own, args[1]]);
+    }
   };
 }
 
@@ -9977,7 +9995,7 @@ function defineMod(definition) {
     checkSteps(definition.name, definition.installer);
   return definition;
 }
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/answers.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -10251,7 +10269,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/protocol.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/protocol.ts
 var modeColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 var modeName = /^[A-Za-z0-9_-]{1,64}$/;
 function rulesOf(mode) {
@@ -10260,8 +10278,8 @@ function rulesOf(mode) {
 `);
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/definitions.ts
-var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool"];
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/definitions.ts
+var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var modeKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
   const problems = [];
@@ -10352,6 +10370,8 @@ function targetOf2(rule, where) {
   const [key] = keys;
   if (key === undefined || keys.length > 1)
     throw new Error(`${where} names ${keys.length === 0 ? "no target" : keys.join(" and ")}. Name exactly one of ${targetKeys2.join(", ")}.`);
+  if (key === "skill" && !where.startsWith("deny"))
+    throw new Error(`${where} names a skill. Only a deny rule names a Skill.`);
   return { key, [key]: patternsOf(rule[key], `${where}.${key}`) };
 }
 function patternsOf(value, where) {
@@ -10386,7 +10406,7 @@ function transitionOf(rule, where) {
   return { ...target, enter };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/connection.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/connection.ts
 function connect(mod) {
   const claudeModes = mod.use(program({ command: ["claude-modes", "serve"], singleInstance: true }));
   const provider = () => claudeModes.provider("modes/Program");
@@ -10422,7 +10442,7 @@ function connect(mod) {
   return connection;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/mode-state.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/mode-state.ts
 function modeNameOf(state, agentId) {
   const { modes } = state.session;
   return (agentId === undefined ? undefined : modes.agents[agentId]) ?? modes.main;
@@ -10461,7 +10481,7 @@ function rulesToTell(state, agentId, always) {
   return mode;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/jobs/mode-commands.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/jobs/mode-commands.ts
 var ownCommands = new Set(["mode", "modes"]);
 function nextMode(definitions, current) {
   const names = definitions?.modes.map(({ name }) => name) ?? [];
@@ -10503,15 +10523,50 @@ function modeCommands() {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/jobs/mode-gates.ts
-var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool"];
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/jobs/mode-gates.ts
+var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
+var offerKeys = { skill: "skill", agentType: "subagent" };
 function modeRules(state) {
   const modes = state.memory.definitions?.modes ?? [];
   const rulesOf = (gates, verb) => modes.flatMap((mode) => gates(mode).map(({ reason, ...target }) => {
     const inMode = (call, mod) => modeNameOf(mod.state, call.agentId) === mode.name;
-    return { ...target, when: inMode, reason: `${mode.name} mode ${verb} ${describe2(target)}.${reason === undefined ? "" : ` ${reason}`}` };
+    return { ...target, when: inMode, reason: reasonOf(mode, verb, target, reason) };
   }));
-  return { deny: rulesOf(({ deny }) => deny, "refuses"), ask: rulesOf(({ ask }) => ask, "asks before") };
+  return { deny: rulesOf(({ deny }) => deny.filter((gate) => !isOffered(gate)), "refuses"), ask: rulesOf(({ ask }) => ask, "asks before") };
+}
+function modeOffers() {
+  return (job) => {
+    sessions.current.agents.beforeOffer((offer) => {
+      const refuse = offerRefusal(job.mod.state, offer);
+      return refuse === undefined ? undefined : { refuse };
+    });
+    job.announce("mode offers");
+  };
+}
+function offerRefusal(state, offer) {
+  if (offer.kind === "tool")
+    return;
+  const mode = modeOf(state, offer.task);
+  const key = offerKeys[offer.kind];
+  const gate = mode?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf2(denied[key]), offer.name));
+  if (mode === undefined || gate === undefined)
+    return;
+  const { reason, ...target } = gate;
+  return reasonOf(mode, "refuses", target, reason);
+}
+function isOffered(gate) {
+  return Object.values(offerKeys).some((key) => gate[key] !== undefined);
+}
+function reasonOf(mode, verb, target, reason) {
+  return `${mode.name} mode ${verb} ${describe2(target)}.${reason === undefined ? "" : ` ${reason}`}`;
+}
+function matchesName(patterns, name) {
+  const names = [name, name.slice(name.lastIndexOf(":") + 1)];
+  const matches = (pattern) => {
+    const glob = new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`, "i");
+    return names.some((each) => glob.test(each));
+  };
+  return patterns.some((pattern) => !pattern.startsWith("!") && matches(pattern)) && !patterns.some((pattern) => pattern.startsWith("!") && matches(pattern.slice(1)));
 }
 function modeTransitions() {
   return (job) => {
@@ -10552,13 +10607,15 @@ function describe2(target) {
     return `fetches of ${named}`;
   if (key === "subagent")
     return kept.includes("*") && left.length === 0 ? "every subagent" : `the ${named} subagent`;
+  if (key === "skill")
+    return kept.includes("*") && left.length === 0 ? "every Skill" : `the ${named} Skill`;
   return `the ${named} tool`;
 }
 function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/jobs/rule-modes.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/jobs/rule-modes.ts
 function offRules(state, check) {
   const mode = modeNameOf(state, check.task);
   const off = check.rules.filter(({ metadata }) => typeof metadata["mode"] === "string" && metadata["mode"] !== mode).map(({ id }) => [id, "off"]);
@@ -10584,7 +10641,7 @@ function ruleModes() {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/state.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/state.ts
 var initialState = {
   memory: {
     definitions: null,
@@ -10600,7 +10657,7 @@ var initialState = {
   }
 };
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/components/settings-tab.tsx
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/components/settings-tab.tsx
 function SettingsTab({ mod, enter, defaultMode }) {
   const { definitions, failure } = mod.state.memory;
   const { modes } = mod.state.session;
@@ -10675,7 +10732,7 @@ function ModeLine({ mode, isCurrent, enter }) {
   }, `    ${fact}`)));
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/views/modes.tsx
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/views/modes.tsx
 function modesView(enter, defaultMode) {
   return {
     id: "modes",
@@ -10702,7 +10759,7 @@ function shownTab(mod) {
   return mod.state.memory.modeTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/widgets/mode.tsx
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/widgets/mode.tsx
 function modeWidget(cycle) {
   return {
     id: "mode",
@@ -10725,7 +10782,7 @@ function modeWidget(cycle) {
   };
 }
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/src/mod.tsx
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -10774,6 +10831,7 @@ var modes = defineMod({
     const link = connect(mod);
     const commands = mod.use(modeCommands());
     mod.use(permissions(modeRules));
+    mod.use(modeOffers());
     mod.use(modeTransitions());
     mod.use(ruleModes());
     mod.use(prompt({ name: "Mode", prompt: (_input, current) => {
@@ -10977,7 +11035,7 @@ var modes = defineMod({
   }
 });
 
-// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-w9ELPX/release/hooks/register.ts
+// ../../../../../private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/cmod-publish-modes-mpoKH1/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, modes, options);
   registerPermissionCheck(addHook);

@@ -92,7 +92,7 @@ Commit the work, then stop.
 | `lasts: turn` | The mode ends when the turn ends, and the session returns to the mode before it. |
 | `after` | Rules that enter another mode once a matching call succeeds. |
 
-A rule's target is one of `command`, `read`, `write`, `fetch`, `subagent`, or `tool`, with the pattern rules of cmod's permissions. A pattern that starts with `!` leaves calls out, as `"!docs/plans/**"` does. [docs/modes.md](docs/modes.md) has every rule.
+A rule's target is one of `command`, `read`, `write`, `fetch`, `subagent`, `tool`, or `skill`, with the pattern rules of cmod's permissions. A `deny` rule that names a `subagent` or a `skill` hides it from Claude as well as refusing it. A pattern that starts with `!` leaves calls out, as `"!docs/plans/**"` does. [docs/modes.md](docs/modes.md) has every rule.
 
 ## Write a hook
 
