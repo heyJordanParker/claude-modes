@@ -130,25 +130,32 @@ export const modes = defineMod({
       const { definitions } = mod.state.memory
       if (definitions !== null) commands.sync(definitions)
     }
-    let refreshing: Promise<void> | undefined
-    let isStale = false
+    const read = async () => {
+      try {
+        await link.refresh()
+        mod.state.memory.failure = ''
+        syncCommands()
+      } catch (error) {
+        mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
+      }
+    }
+    let reading: Promise<void> | undefined
+    let rereading: Promise<void> | undefined
     const refresh = (): Promise<void> => {
-      isStale = true
-      refreshing ??= (async () => {
-        while (isStale) {
-          isStale = false
-          try {
-            await link.refresh()
-            mod.state.memory.failure = ''
-            syncCommands()
-          } catch (error) {
-            mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
-          }
-        }
-      })().finally(() => {
-        refreshing = undefined
+      if (reading === undefined) {
+        reading = read().finally(() => {
+          reading = undefined
+        })
+        return reading
+      }
+      rereading ??= reading.then(() => {
+        rereading = undefined
+        return refresh()
       })
-      return refreshing
+      return rereading
+    }
+    const definitionsRead = async () => {
+      if (mod.state.memory.definitions === null) await (reading ?? refresh())
     }
     const enterAs = (mode: string | undefined, agentId: string | undefined, cause: EntryCause) => {
       if (mode !== undefined) enterMode(mod, mode, agentId, cause)
@@ -191,23 +198,32 @@ export const modes = defineMod({
       enterAs(initial, undefined, fromAgent === undefined || agentType === undefined ? { kind: 'start' } : { kind: 'agent', name: agentType })
     }
 
-    sessions.current.beforeSessionStart(async (start) => {
-      await refresh()
-      startMode(start.agentType)
-      const { note } = answersOf(await runHooks('SessionStart', start, { source: start.source }))
-      return note === undefined ? undefined : { note }
+    let sessionStartNote: Promise<string | undefined> = Promise.resolve(undefined)
+    sessions.current.beforeSessionStart((start) => {
+      sessionStartNote = (async () => {
+        await definitionsRead()
+        startMode(start.agentType)
+        return answersOf(await runHooks('SessionStart', start, { source: start.source })).note
+      })().catch((error: unknown) => {
+        mod.log(`The SessionStart hook scripts failed: ${messageOf(error)}`, { level: 'error' })
+        return undefined
+      })
+      return undefined
     })
     sessions.current.onSessionEnd((end) => runHooks('SessionEnd', end, { reason: end.reason }))
 
     const startedTasks = new Set<string>()
     sessions.current.agents.beforePrompt(async (message) => {
       if (message.task === undefined) {
-        if (mod.state.memory.definitions === null) await refresh()
+        await definitionsRead()
+        const startNote = await sessionStartNote
         startMode(sessions.current.agentType)
         const skill = /^\/([^\s]+)/.exec(message.text)?.[1]
         if (skill !== undefined) enterAs(skillModeOf(mod.state, skill), undefined, { kind: 'skill', name: skill })
-        const { refuse, note } = answersOf(await runHooks('UserPromptSubmit', {}, { prompt: message.text }))
-        return refuse !== undefined ? { refuse } : note === undefined ? undefined : { note }
+        const { refuse, note } = answersOf([...(startNote === undefined ? [] : [{ context: startNote }]), ...(await runHooks('UserPromptSubmit', {}, { prompt: message.text }))])
+        if (refuse !== undefined) return { refuse }
+        sessionStartNote = Promise.resolve(undefined)
+        return note === undefined ? undefined : { note }
       }
       if (startedTasks.has(message.task)) return undefined
       startedTasks.add(message.task)
