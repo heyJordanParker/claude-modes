@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.2]
+
+- Modes runs on cmod 20.6, and needs cmod 20.6.0 or later.
+
 ## [2.2.1]
 
 - Modes runs on cmod 20.4, and needs cmod 20.4.0 or later.
