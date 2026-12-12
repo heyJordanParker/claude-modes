@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.7]
+
+- Modes finds rulebook when a session starts while the cmod plugin is still starting, because Modes runs on @cmodjs/core 20.10.0, which waits for it.
+- When cmod does not answer, Modes writes a warning to the Log instead of an error, because the person cannot act on it.
+
 ## [2.2.6]
 
 - rulebook runs only the current mode's rules even when the session stalls for a moment. Modes' answer to rulebook's check no longer gives up after 1 second.

@@ -22,7 +22,7 @@ export function ruleModes(): Job<void, ModesState> {
         }),
       )
     }
-    const logFailure = (step: string) => (error: unknown) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: 'error' })
+    const logFailure = (step: string) => (error: unknown) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: 'warning' })
     const listFailure = logFailure("list rulebook's providers")
     void listen().catch(listFailure)
     void providers('cmod/Providers')

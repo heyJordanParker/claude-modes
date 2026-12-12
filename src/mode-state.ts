@@ -31,7 +31,7 @@ export function enterMode(mod: ModesMod, mode: string, agentId: string | undefin
     state.session.modes = { ...modes, agents: { ...modes.agents, [agentId]: mode } }
   }
   state.session.entries = [...state.session.entries, { mode, agentId, cause, at: Date.now() }]
-  if (changesTools) void sessions.current.invalidateOffers({ breakPromptCache: true }).catch((error: unknown) => mod.log(`Modes could not update the tools Claude sees in ${mode}: ${messageOf(error)}`, { level: 'error' }))
+  if (changesTools) void sessions.current.invalidateOffers({ breakPromptCache: true }).catch((error: unknown) => mod.log(`Modes could not update the tools Claude sees in ${mode}: ${messageOf(error)}`, { level: 'warning' }))
 }
 
 export function skillModeOf(state: ModesState, skill: string): string | undefined {
