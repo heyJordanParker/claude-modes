@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.9]
+
+- An idle session with Modes redraws less, because Modes runs on @cmodjs/core 20.16.0, which repaints conversation rows only when a value they show changes.
+
 ## [2.2.8]
 
 - An idle session with Modes no longer uses about a quarter of a CPU core, because Modes runs on @cmodjs/core 20.13.0, which hears Skill, Agent, and mode file changes without polling.
