@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.8]
+
+- An idle session with Modes no longer uses about a quarter of a CPU core, because Modes runs on @cmodjs/core 20.13.0, which hears Skill, Agent, and mode file changes without polling.
+
 ## [2.2.7]
 
 - Modes finds rulebook when a session starts while the cmod plugin is still starting, because Modes runs on @cmodjs/core 20.10.0, which waits for it.
