@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.3.0]
+
+- The mode below the prompt draws as a dim `mode` label and a pill in the mode's color, as other mods draw their badges.
+- Modes runs on @cmodjs/core 20.17.5.
+
 ## [2.2.9]
 
 - An idle session with Modes redraws less, because Modes runs on @cmodjs/core 20.16.0, which repaints conversation rows only when a value they show changes.

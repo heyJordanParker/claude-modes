@@ -56,7 +56,7 @@ test('a session starts in the first mode, Claude reads its rules, and the widget
   const context = await tested.fire('prompt.context', { blocks: [] } as never, { blocks: [] } as never)
 
   expect(JSON.stringify(context)).toContain('Mode: propose (plan before you build)\\n\\nYou are proposing.')
-  expect(await tested.lines(BelowPrompt)).toEqual(['mode: propose'])
+  expect(await tested.lines(BelowPrompt)).toEqual(['mode  propose'])
 })
 
 test('Claude lists the modes in order, with their gates, and the mode the session is in', async () => {
