@@ -360,7 +360,7 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "20.16.0";
+var coreVersion = "20.17.5";
 var oldestCmodVersion = "20.13.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
@@ -5817,7 +5817,7 @@ function drawnParts({ claude, report, press }) {
   const generationOf = (mod, part) => Math.max(generations.get(mod) ?? 0, part === undefined ? 0 : generations.get(keyOf(mod, part)) ?? 0);
   const toldRefusals = new Set;
   const asked = new Map;
-  const fill = (mod, cached, input, name) => {
+  const draw = (mod, cached, input, name, isRefill) => {
     const key = keyOf(mod, cached);
     const part = partOf(input);
     const shown = shownAs(mod, input);
@@ -5845,12 +5845,15 @@ function drawnParts({ claude, report, press }) {
     const pending = drawing.get(key) ?? claude.cmod.call({ to: mod, method: partMethods.draw, input }).then((data) => keep(data ?? null), (error) => {
       if (isStillInstalling(mod, error))
         return keep(drawn.get(key)?.data ?? null);
+      if (isRefill && isUnanswered(error))
+        return true;
       report(`draw:${mod}`, `${name} drew nothing`, error);
       return keep(drawn.get(key)?.data ?? null, messageOf(error));
     }).finally(() => drawing.delete(key));
     drawing.set(key, pending);
     return pending;
   };
+  const fill = (mod, cached, input, name) => draw(mod, cached, input, name, false);
   return {
     fill,
     element(mod, cached, keyPrefix, name, reportId) {
@@ -5883,11 +5886,15 @@ function drawnParts({ claude, report, press }) {
     async refill(mod) {
       const stale = [...asked].filter(([key, each]) => each.mod === mod && drawn.get(key)?.generation !== generationOf(mod, partOf(each.input))).map(([, each]) => each);
       if (stale.length === 0)
-        return false;
-      if (stale.length > refilledParts || stale.some(({ input }) => ("markdown" in input) || input["turn"] !== undefined))
-        return true;
+        return "none";
+      if (stale.some(({ input }) => ("markdown" in input)))
+        return "everything";
+      if (stale.some(({ input }) => input["turn"] !== undefined))
+        return "turns";
+      if (stale.length > refilledParts)
+        return "parts";
       await new Promise((resolve) => claude.clock.after(0, resolve));
-      return (await Promise.all(stale.map(({ cached, input, name }) => fill(mod, cached, input, name) ?? false))).includes(true);
+      return (await Promise.all(stale.map(({ cached, input, name }) => draw(mod, cached, input, name, true) ?? false))).includes(true) ? "parts" : "none";
     }
   };
 }
@@ -6080,7 +6087,15 @@ var ListItem = hostComponent("ListItem", ({ onOpenChange, ...props }) => ({ ...p
     return Box({ ...isSelected === true ? { backgroundColor: palette().accent } : {}, paddingX: 1, children: Text({ wrap: "truncate-end", ...isSelected === true ? { bold: true } : {}, children: shown }) });
   return Box({ paddingX: 1, children: Button({ plain: true, dimColor: true, key, onPress, children: shown }) });
 });
-var Badge = hostComponent("Badge", ({ tone = "neutral", children }) => ({ tone, children }), ({ tone, children }) => Text({ ...textOf2(tone), children }));
+var pillCaps = { start: "", end: "" };
+var fillOf = ({ tone, color }) => color ?? (tone === undefined || tone === "neutral" ? palette().mutedForeground : palette()[toneTokens[tone]]);
+var Badge = hostComponent("Badge", (given) => ("color" in given) ? { color: given.color, children: given.children } : { tone: given.tone ?? "neutral", children: given.children }, (badge) => {
+  const fill = fillOf(badge);
+  const body = { backgroundColor: fill, color: palette().background, bold: true };
+  if (!drawnIn().hasNerdFont)
+    return Text({ ...body, children: [" ", badge.children, " "] });
+  return Text({ children: [Text({ color: fill, children: pillCaps.start }), Text({ ...body, children: badge.children }), Text({ color: fill, children: pillCaps.end })] });
+});
 var wordsOf = (children) => {
   const all = [children].flat(Infinity).filter((each) => each !== null && each !== undefined && typeof each !== "boolean");
   return all.every((each) => typeof each === "string" || typeof each === "number") ? all.join("") : undefined;
@@ -8236,7 +8251,7 @@ function defineMod(definition) {
 
 // node_modules/@cmodjs/core/path.js
 import { basename as basename5, dirname as dirname3, extname, isAbsolute, join, normalize, relative, resolve as resolve8 } from "./cmod-vendor.js";
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/answers.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -8515,7 +8530,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/protocol.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/protocol.ts
 var modeColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 var modeName = /^[A-Za-z0-9_-]{1,64}$/;
 function rulesOf(mode) {
@@ -8524,7 +8539,7 @@ function rulesOf(mode) {
 `);
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/definitions.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/definitions.ts
 var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var modeKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
@@ -8652,7 +8667,7 @@ function transitionOf(rule, where) {
   return { ...target, enter };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/connection.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/connection.ts
 function connect(mod) {
   const claudeModes = mod.use(program({ command: ["claude-modes", "serve"], singleInstance: true }));
   const provider = () => claudeModes.provider("modes/Program");
@@ -8688,7 +8703,7 @@ function connect(mod) {
   return connection;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/mode-state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/mode-state.ts
 function modeNameOf(state, agentId) {
   const { modes } = state.session;
   return (agentId === undefined ? undefined : modes.agents[agentId]) ?? modes.main;
@@ -8733,7 +8748,7 @@ function rulesToTell(state, agentId, always) {
   return mode;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/jobs/mode-commands.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/jobs/mode-commands.ts
 var ownCommands = new Set(["mode", "modes"]);
 function nextMode(definitions, current) {
   const names = definitions?.modes.map(({ name }) => name) ?? [];
@@ -8775,7 +8790,7 @@ function modeCommands() {
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/jobs/mode-gates.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/jobs/mode-gates.ts
 var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var offerKeys = { tool: "tool", skill: "skill", agentType: "subagent" };
 function modeRules(state) {
@@ -8865,7 +8880,7 @@ function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/jobs/rule-modes.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/jobs/rule-modes.ts
 function offRules(state, check) {
   const mode = modeNameOf(state, check.task);
   const off = check.rules.filter(({ metadata }) => typeof metadata["mode"] === "string" && metadata["mode"] !== mode).map(({ id }) => [id, "off"]);
@@ -8891,7 +8906,7 @@ function ruleModes() {
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/state.ts
 var initialState = {
   memory: {
     definitions: null,
@@ -8907,7 +8922,7 @@ var initialState = {
   }
 };
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/components/settings-tab.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/components/settings-tab.tsx
 function SettingsTab({ mod, enter, defaultMode }) {
   const { definitions, failure } = mod.state.memory;
   const { modes } = mod.state.session;
@@ -8982,7 +8997,7 @@ function ModeLine({ mode, isCurrent, enter }) {
   }, `    ${fact}`)));
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/views/modes.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/views/modes.tsx
 function modesView(enter, defaultMode) {
   return {
     id: "modes",
@@ -9009,7 +9024,7 @@ function shownTab(mod) {
   return mod.state.memory.modeTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/widgets/mode.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/widgets/mode.tsx
 function modeWidget(cycle) {
   return {
     id: "mode",
@@ -9025,14 +9040,16 @@ function modeWidget(cycle) {
         plain: true,
         label: `mode: ${main}`,
         onPress: cycle
-      }, "mode: ", /* @__PURE__ */ h(Text, {
-        ...color === undefined ? {} : { color }
+      }, /* @__PURE__ */ h(Text, {
+        dimColor: true
+      }, "mode"), " ", color === undefined ? /* @__PURE__ */ h(Badge, null, main) : /* @__PURE__ */ h(Badge, {
+        color
       }, main));
     }
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/src/mod.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -9302,7 +9319,7 @@ var modes = defineMod({
   }
 });
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-iizmVW/release/hooks/register.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-kmYEzb/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, modes, options);
   registerPermissionCheck(addHook);
