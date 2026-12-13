@@ -360,8 +360,8 @@ function readHotkeys(hotkeys) {
     throw new Error(`package.json "cmod.hotkeys" is not a map of hotkeys to their title and optional default combo. ${fix}`);
   return { hotkeys: checkHotkeys('package.json "cmod"', hotkeys) };
 }
-var coreVersion = "20.10.0";
-var oldestCmodVersion = "20.6.0";
+var coreVersion = "20.13.0";
+var oldestCmodVersion = "20.13.0";
 function hotkeyCommand(mod, hotkey) {
   return `${mod}--${hotkey}`;
 }
@@ -3672,7 +3672,7 @@ function locatingPrograms(claude) {
 }
 
 // node_modules/@cmodjs/core/runtime/listing.js
-var fileKinds = ["agents", "skills"];
+var watchedKinds = ["agents"];
 var globOf = { agents: "**/*.md", skills: "*/SKILL.md" };
 var nameOf = (kind, { path, name }) => {
   if (name !== undefined)
@@ -3743,12 +3743,12 @@ function createListing({ claude, files, places, watches, run, report }) {
   };
   const subscribe = (kind, listener) => {
     listeners[kind].add(listener);
-    if (kind !== "tools" && listeners[kind].size === 1)
+    if (kind === "agents" && listeners[kind].size === 1)
       watchFolders(kind);
     return {
       remove() {
         listeners[kind].delete(listener);
-        if (kind !== "tools" && listeners[kind].size === 0)
+        if (kind === "agents" && listeners[kind].size === 0)
           watchFolders(kind);
       }
     };
@@ -3788,7 +3788,7 @@ function createListing({ claude, files, places, watches, run, report }) {
       onChange: (listener) => subscribe("skills", listener)
     },
     changed() {
-      for (const kind of fileKinds)
+      for (const kind of watchedKinds)
         if (listeners[kind].size > 0)
           watchFolders(kind);
       for (const kind of Object.keys(listeners))
@@ -5849,97 +5849,37 @@ function drawnParts({ claude, report, press }) {
 
 // node_modules/@cmodjs/core/runtime/watches.js
 import { picomatch } from "./cmod-vendor.js";
-var watchMs = 500;
-var missingEvery = 4;
-var watchedFiles = 2000;
-function createWatches(claude, report) {
-  const watches = new Set;
-  let polling;
-  let isPolling = false;
-  let ticks = 0;
-  const stampsOf = async (watch) => {
-    const { paths } = watch;
-    const stamps = new Map;
-    const missing = new Set;
-    const skipped = ticks % missingEvery === 0 ? new Set : watch.missing;
-    const visit = async (path, isMatch, depthLeft) => {
-      const stat = await claude.fs.stat(path).catch(ifMissing(undefined));
-      if (stat === undefined)
-        return;
-      if (stat.kind !== "dir") {
-        if (!isMatch(path))
-          return;
-        if (stamps.size === watchedFiles)
-          throw new Error(`fs.onChange watches at most ${watchedFiles} files, and ${paths.join(", ")} holds more, so it stopped. Watch a smaller folder.`);
-        return void stamps.set(path, stat.mtimeMs);
-      }
-      if (depthLeft === 0)
-        return;
-      for (const entry of await claude.fs.list(path).catch(ifMissing([])))
-        await visit(`${path}/${entry.name}`, isMatch, depthLeft - 1);
-    };
-    for (const path of paths) {
-      const scanned = picomatch.scan(path);
-      const base = scanned.isGlob ? scanned.base : path;
-      if (skipped.has(base)) {
-        missing.add(base);
-        continue;
-      }
-      if (scanned.isGlob)
-        await visit(base, picomatch(path, { dot: true }), scanned.glob.includes("**") ? Number.POSITIVE_INFINITY : scanned.glob.split("/").length);
-      else
-        await visit(path, () => true, Number.POSITIVE_INFINITY);
-      if (![...stamps.keys()].some((seen) => seen === base || seen.startsWith(`${base}/`)))
-        missing.add(base);
-    }
-    watch.missing = missing;
-    return stamps;
-  };
-  const stop = (watch) => {
-    watches.delete(watch);
-    if (watches.size > 0)
-      return;
-    polling?.cancel();
-    polling = undefined;
-  };
-  const stampsOrStop = (watch) => stampsOf(watch).catch((error) => {
-    stop(watch);
-    report({ id: "fs:onChange", message: "Could not read the files fs.onChange watches", error });
-    return;
-  });
-  const poll = async () => {
-    if (isPolling)
-      return;
-    isPolling = true;
-    ticks += 1;
-    try {
-      for (const watch of watches) {
-        const now = await stampsOrStop(watch);
-        if (now === undefined)
-          continue;
-        const before = watch.seen;
-        watch.seen = now;
-        if (before === undefined)
-          continue;
-        const changes = [
-          ...[...now].filter(([path, at]) => before.has(path) && before.get(path) !== at).map(([path]) => ({ path, type: "change" })),
-          ...[...now.keys()].filter((path) => !before.has(path)).map((path) => ({ path, type: "add" })),
-          ...[...before.keys()].filter((path) => !now.has(path)).map((path) => ({ path, type: "unlink" }))
-        ];
-        for (const change of changes)
-          await Promise.resolve().then(() => watch.listener(change)).catch((error) => report({ id: "fs:onChange", message: "The fs.onChange listener failed", error }));
-      }
-    } finally {
-      isPolling = false;
-    }
-  };
+
+// node_modules/@cmodjs/core/runtime/watched-files.js
+function isUnder(path, root) {
+  return path === root || path.startsWith(root === "/" ? "/" : `${root}/`);
+}
+
+// node_modules/@cmodjs/core/runtime/watches.js
+function createWatches(files, report) {
   return {
     add(paths, listener) {
-      const watch = { paths, listener, seen: undefined, missing: new Set };
-      watches.add(watch);
-      stampsOrStop(watch).then((stamps) => void (watch.seen ??= stamps));
-      polling ??= claude.clock.every(watchMs, () => void poll());
-      return { remove: () => stop(watch) };
+      const watched = paths.map((path) => {
+        const scanned = picomatch.scan(path);
+        if (!scanned.isGlob)
+          return { root: path, isMatch: (changed) => isUnder(changed, path) };
+        const isMatch = picomatch(path, { dot: true });
+        return { root: scanned.base === "" ? "/" : scanned.base, isMatch: (changed) => isMatch(changed) };
+      });
+      const roots = [...new Set(watched.map(({ root }) => root))];
+      const heard = (change) => {
+        if ("error" in change) {
+          subscription.remove();
+          report({ id: "fs:onChange", message: "Could not read the files fs.onChange watches", error: new Error(change.error) });
+          return;
+        }
+        if (roots.find((root) => watched.some((each) => each.root === root && each.isMatch(change.path))) !== change.root)
+          return;
+        Promise.resolve().then(() => listener({ path: change.path, type: change.type })).catch((error) => report({ id: "fs:onChange", message: "The fs.onChange listener failed", error }));
+      };
+      const listened = roots.map((root) => files().onChange({ root }, heard));
+      const subscription = { remove: () => listened.forEach((each) => each.remove()) };
+      return subscription;
     }
   };
 }
@@ -6889,7 +6829,7 @@ async function createMod(definition, runtime) {
     permissionRoutes: runtime.permissionRoutes
   });
   let followed;
-  const watches = createWatches(claude, report);
+  const watches = createWatches(() => provided.serveProvider(filesInterface), report);
   const listing = createListing({
     claude,
     files,
@@ -6930,6 +6870,8 @@ async function createMod(definition, runtime) {
   };
   router.add("classic.ConfigChange", async (e, next) => {
     const below = await next(e);
+    if (below.block === undefined && e.source === "skills")
+      listing.changed();
     if (below.block === undefined && settingsListeners.size > 0) {
       loadingSettings.push(settingsChangeOf(e));
       claude.clock.after(settingsLoadMs, () => void settingsLoaded());
@@ -8249,7 +8191,7 @@ function defineMod(definition) {
 
 // node_modules/@cmodjs/core/path.js
 import { basename as basename5, dirname as dirname3, extname, isAbsolute, join, normalize, relative, resolve as resolve8 } from "./cmod-vendor.js";
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/answers.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -8528,7 +8470,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/protocol.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/protocol.ts
 var modeColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 var modeName = /^[A-Za-z0-9_-]{1,64}$/;
 function rulesOf(mode) {
@@ -8537,7 +8479,7 @@ function rulesOf(mode) {
 `);
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/definitions.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/definitions.ts
 var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var modeKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
@@ -8665,7 +8607,7 @@ function transitionOf(rule, where) {
   return { ...target, enter };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/connection.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/connection.ts
 function connect(mod) {
   const claudeModes = mod.use(program({ command: ["claude-modes", "serve"], singleInstance: true }));
   const provider = () => claudeModes.provider("modes/Program");
@@ -8701,7 +8643,7 @@ function connect(mod) {
   return connection;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/mode-state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/mode-state.ts
 function modeNameOf(state, agentId) {
   const { modes } = state.session;
   return (agentId === undefined ? undefined : modes.agents[agentId]) ?? modes.main;
@@ -8746,7 +8688,7 @@ function rulesToTell(state, agentId, always) {
   return mode;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/jobs/mode-commands.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/jobs/mode-commands.ts
 var ownCommands = new Set(["mode", "modes"]);
 function nextMode(definitions, current) {
   const names = definitions?.modes.map(({ name }) => name) ?? [];
@@ -8788,7 +8730,7 @@ function modeCommands() {
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/jobs/mode-gates.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/jobs/mode-gates.ts
 var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var offerKeys = { tool: "tool", skill: "skill", agentType: "subagent" };
 function modeRules(state) {
@@ -8878,7 +8820,7 @@ function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/jobs/rule-modes.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/jobs/rule-modes.ts
 function offRules(state, check) {
   const mode = modeNameOf(state, check.task);
   const off = check.rules.filter(({ metadata }) => typeof metadata["mode"] === "string" && metadata["mode"] !== mode).map(({ id }) => [id, "off"]);
@@ -8904,7 +8846,7 @@ function ruleModes() {
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/state.ts
 var initialState = {
   memory: {
     definitions: null,
@@ -8920,7 +8862,7 @@ var initialState = {
   }
 };
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/components/settings-tab.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/components/settings-tab.tsx
 function SettingsTab({ mod, enter, defaultMode }) {
   const { definitions, failure } = mod.state.memory;
   const { modes } = mod.state.session;
@@ -8995,7 +8937,7 @@ function ModeLine({ mode, isCurrent, enter }) {
   }, `    ${fact}`)));
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/views/modes.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/views/modes.tsx
 function modesView(enter, defaultMode) {
   return {
     id: "modes",
@@ -9022,7 +8964,7 @@ function shownTab(mod) {
   return mod.state.memory.modeTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/widgets/mode.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/widgets/mode.tsx
 function modeWidget(cycle) {
   return {
     id: "mode",
@@ -9045,7 +8987,7 @@ function modeWidget(cycle) {
   };
 }
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/src/mod.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -9315,7 +9257,7 @@ var modes = defineMod({
   }
 });
 
-// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-vMw7gK/release/hooks/register.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-modes-Wd2iZK/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, modes, options);
   registerPermissionCheck(addHook);
