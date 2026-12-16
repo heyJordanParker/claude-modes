@@ -14,6 +14,12 @@ export function modeOf(state: ModesState, agentId: string | undefined): ModeSpec
   return state.memory.definitions?.modes.find((mode) => mode.name === name)
 }
 
+const enteredListeners = new WeakMap<ModesMod, () => void>()
+
+export function onModeEntered(mod: ModesMod, listener: () => void): void {
+  enteredListeners.set(mod, listener)
+}
+
 export function enterMode(mod: ModesMod, mode: string, agentId: string | undefined, cause: EntryCause): void {
   const { state } = mod
   const names = state.memory.definitions?.modes.map(({ name }) => name) ?? []
@@ -31,6 +37,7 @@ export function enterMode(mod: ModesMod, mode: string, agentId: string | undefin
     state.session.modes = { ...modes, agents: { ...modes.agents, [agentId]: mode } }
   }
   state.session.entries = [...state.session.entries, { mode, agentId, cause, at: Date.now() }]
+  enteredListeners.get(mod)?.()
   if (changesTools) void sessions.current.invalidateOffers({ breakPromptCache: true }).catch((error: unknown) => mod.log(`Modes could not update the tools Claude sees in ${mode}: ${messageOf(error)}`, { level: 'warning' }))
 }
 

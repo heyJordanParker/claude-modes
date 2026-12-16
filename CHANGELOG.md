@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.4.0]
+
+- Claude Code, Herdr, and the browser can draw Modes for any session through the `modes/Modes` interface: the modes, the session's mode and tab, entering a mode, and cycling to the next one.
+- While cmod-claude-code runs in a session, it draws the mode pill and the Modes view there in place of Modes' own. `/mode`, `/modes`, and shift+tab stay in Modes.
+- Modes runs on @cmodjs/core 21.4.1.
+
 ## [2.3.0]
 
 - The mode below the prompt draws as a dim `mode` label and a pill in the mode's color, as other mods draw their badges.

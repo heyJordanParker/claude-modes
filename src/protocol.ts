@@ -104,6 +104,11 @@ export type HookRequest = {
   }
 }
 
+export type ModesChange = {
+  readonly session?: string
+  readonly projectRoot?: string
+}
+
 export type HookAnswer = {
   readonly effects: readonly Effect[]
   readonly version: number
@@ -115,8 +120,14 @@ declare module 'claude-code' {
       methods: {
         hooks(projectRoot: string): HookScripts
         hook(request: HookRequest): HookAnswer
+        changed(change: ModesChange): void
       }
-      events: Record<never, never>
+      events: {
+        Modes: { readonly projectRoot: string }
+        Current: { readonly session: string }
+        Enter: { readonly session: string; readonly mode: string }
+        Cycle: { readonly session: string }
+      }
     }
   }
 }
