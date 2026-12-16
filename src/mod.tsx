@@ -75,7 +75,7 @@ export const roles = defineMod({
   },
 
   async setup(mod) {
-    const stepsAside = await mods.isLoaded('cmod-claude-code')
+    const stepsAside = await mods.isLoaded('cmod-claudecode-ui')
     const defaultRole = () => mod.options.defaultRole
     const link = connect(mod)
     const commands = mod.use(roleCommands())

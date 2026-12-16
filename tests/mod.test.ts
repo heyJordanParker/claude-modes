@@ -31,7 +31,7 @@ async function started({ files = {}, claudeFiles = {}, defaultRole, rulebook: ru
     options: defaultRole === undefined ? {} : { defaultRole },
     files: Object.fromEntries(Object.entries({ ...roleFiles, ...claudeFiles }).map(([path, text]) => [`/test/home/.claude/${path}`, text])),
     providers: [rules, program.provider],
-    ...(withClaudeCodeUi === undefined ? {} : { dependencies: { 'cmod-claude-code': {} } as never }),
+    ...(withClaudeCodeUi === undefined ? {} : { dependencies: { 'cmod-claudecode-ui': {} } as never }),
   })
   tested.fakes.session.usage = listing(Object.keys(claudeFiles))
   if (isStarted !== false) {
@@ -458,7 +458,7 @@ test('roles/Roles tells a change once a session answers, and for each role entry
   expect(changes.at(-1)).toEqual({ projectRoot: project })
 })
 
-test('while cmod-claude-code runs, it draws the role pill and the Roles view, and the role commands and hotkey stay', async () => {
+test('while cmod-claudecode-ui runs, it draws the role pill and the Roles view, and the role commands and hotkey stay', async () => {
   const { tested, rolesApi } = await started({ withClaudeCodeUi: true })
 
   expect(await tested.lines(BelowPrompt)).toEqual([])

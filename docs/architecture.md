@@ -9,7 +9,7 @@ Claude Code
     │  switches roles: commands, shift+tab, Skills, Agents, transitions, lasts: turn
     │  decides each tool call against the current role's rules (cmod's permissions job)
     │  gives Claude the role's rules (cmod's prompt job)
-    │  draws the Role widget and the Roles view, unless cmod-claude-code runs, answers other mods
+    │  draws the Role widget and the Roles view, unless cmod-claudecode-ui runs, answers other mods
     │  answers rulebook's Check with the rules outside each agent's role
     │
     │  reads the role files (cmod's fs.find) and each Agent's and Skill's roles.role metadata (agents.list, skills.list)
@@ -44,7 +44,7 @@ The program opens no port. It connects to `cmod serve` with cmod's `connect()` a
 
 ## roles/Roles for other apps
 
-The program also provides `roles/Roles`, so cmod-claude-code, Herdr, and the browser draw Roles for any session. The program holds no session's state, so each method asks the mods with `ask`: `Roles`, `Current`, `Enter`, and `Cycle` on `roles/Program`, each matched to one project or one session. The mod in that session answers from its own state, as a language server asks its client with `workspace/configuration`. The mod calls `changed` on `roles/Program` after each role entry, tab change, and read of the role files, and the program tells it on `roles/Roles` as `Change`. The mod listens again at each `cmod/Providers` `Change` for `roles/Program`, because a restarted program is a new provider.
+The program also provides `roles/Roles`, so cmod-claudecode-ui, Herdr, and the browser draw Roles for any session. The program holds no session's state, so each method asks the mods with `ask`: `Roles`, `Current`, `Enter`, and `Cycle` on `roles/Program`, each matched to one project or one session. The mod in that session answers from its own state, as a language server asks its client with `workspace/configuration`. The mod calls `changed` on `roles/Program` after each role entry, tab change, and read of the role files, and the program tells it on `roles/Roles` as `Change`. The mod listens again at each `cmod/Providers` `Change` for `roles/Program`, because a restarted program is a new provider.
 
 ## The key binding
 

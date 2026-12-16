@@ -44,7 +44,7 @@ A UI that needs more than Markdown, such as its own view or a widget, belongs in
 
 ## roles/Roles, for an app that draws Roles
 
-An app that draws Roles outside one session's mod, such as cmod-claude-code in Claude Code, Herdr, or the browser, calls the `roles/Roles` interface through cmod's `providers`. The `claude-roles` program provides it for the whole computer, and types it in Roles' `types/index.d.ts`:
+An app that draws Roles outside one session's mod, such as cmod-claudecode-ui in Claude Code, Herdr, or the browser, calls the `roles/Roles` interface through cmod's `providers`. The `claude-roles` program provides it for the whole computer, and types it in Roles' `types/index.d.ts`:
 
 | Method | Answer |
 | --- | --- |
@@ -55,4 +55,4 @@ An app that draws Roles outside one session's mod, such as cmod-claude-code in C
 
 `Change { session, projectRoot }` is told once a session's Roles starts answering, so an app that called too early calls again then. `Change { session }` is told when a session's role or tab changes, and `Change { projectRoot }` when Roles reads a project's role files again. Each method answers from the mod in a running session, so a session that does not run Roles, or a project no running session is in, rejects with the reason.
 
-While cmod-claude-code runs in a session, Roles adds no Role widget and no Roles view there, so turning cmod-claude-code on or off in /plugin swaps between the two. `/role`, `/roles`, and shift+tab stay in Roles.
+While cmod-claudecode-ui runs in a session, Roles adds no Role widget and no Roles view there, so turning cmod-claudecode-ui on or off in /plugin swaps between the two. `/role`, `/roles`, and shift+tab stay in Roles.
