@@ -466,3 +466,20 @@ test('while cmod-claude-code runs, it draws the role pill and the Roles view, an
   await tested.hotkey('cycle')
   expect((await rolesApi.current('test-session')).role).toBe('build')
 })
+
+test('a session whose claude-roles program starts late reads the roles as soon as it starts, and enters its starting role at the next prompt', async () => {
+  const tested = testMod(roles, {
+    projectRoot: temporaryFolder(),
+    files: Object.fromEntries(Object.entries(roleFiles).map(([path, text]) => [`/test/home/.claude/${path}`, text])),
+    providers: [rulebook, { ...realProgram(temporaryFolder()).provider, isStarted: false }],
+  })
+  await tested.start()
+  expect(tested.state.memory.definitions).toBeNull()
+
+  await tested.providers[1]?.start()
+  await tested.settle()
+  expect(tested.state.memory.definitions?.roles.map(({ name }) => name)).toEqual(['propose', 'build', 'commit'])
+
+  await tested.raise.beforePrompt({ text: 'Go on' })
+  expect(tested.state.session.roles.main).toBe('propose')
+})
