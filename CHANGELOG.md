@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.4.2]
+
+- Modes 2.4.2 installs again. The 2.4.1 archive on GitHub did not match the checksum its marketplace entry listed, because two releases of 2.4.1 ran at once.
+
 ## [2.4.1]
 
 - `modes/Modes` tells `Change { session, projectRoot }` once a session's Modes starts answering, so an app that asked before it was ready asks again at once instead of retrying on a timer.
