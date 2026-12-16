@@ -2,50 +2,50 @@ import { afterCall } from '../../node_modules/@cmodjs/core/jobs/context.js'
 import type { PermissionRules, Rule } from '../../node_modules/@cmodjs/core/jobs/permissions.js'
 import { decidePermission } from '../../node_modules/@cmodjs/core/jobs/permissions/decide-permission.js'
 import { messageOf, sessions, type Job, type Offer } from '../../node_modules/@cmodjs/core/mod.js'
-import { enterMode, modeNameOf, modeOf } from '../mode-state.js'
-import type { Gate, ModeSpec, Patterns, Target } from '../protocol.js'
-import type { ModesState } from '../state.js'
+import { enterRole, roleNameOf, roleOf } from '../role-state.js'
+import type { Gate, RoleSpec, Patterns, Target } from '../protocol.js'
+import type { RolesState } from '../state.js'
 
 const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool', 'skill'] as const
 const offerKeys = { tool: 'tool', skill: 'skill', agentType: 'subagent' } as const
 
-export function modeRules(state: ModesState): PermissionRules<ModesState> {
-  const modes = state.memory.definitions?.modes ?? []
-  const rulesOf = (gates: (mode: ModeSpec) => readonly Gate[], verb: string) =>
-    modes.flatMap((mode) =>
-      gates(mode).map(({ reason, ...target }): Rule<ModesState> => {
-        const inMode = (call: { readonly agentId?: string }, mod: { readonly state: ModesState }) => modeNameOf(mod.state, call.agentId) === mode.name
-        return { ...(target as Rule<ModesState>), when: inMode, reason: reasonOf(mode, verb, target, reason) }
+export function roleRules(state: RolesState): PermissionRules<RolesState> {
+  const roles = state.memory.definitions?.roles ?? []
+  const rulesOf = (gates: (role: RoleSpec) => readonly Gate[], verb: string) =>
+    roles.flatMap((role) =>
+      gates(role).map(({ reason, ...target }): Rule<RolesState> => {
+        const inRole = (call: { readonly agentId?: string }, mod: { readonly state: RolesState }) => roleNameOf(mod.state, call.agentId) === role.name
+        return { ...(target as Rule<RolesState>), when: inRole, reason: reasonOf(role, verb, target, reason) }
       }),
     )
   return { deny: rulesOf(({ deny }) => deny.filter((gate) => !isOffered(gate)), 'refuses'), ask: rulesOf(({ ask }) => ask, 'asks before') }
 }
 
-export function modeOffers(): Job<void, ModesState> {
+export function roleOffers(): Job<void, RolesState> {
   return (job) => {
     sessions.current.agents.beforeOffer((offer) => {
       const refuse = offerRefusal(job.mod.state, offer)
       return refuse === undefined ? undefined : { refuse }
     })
-    job.announce('mode offers')
+    job.announce('role offers')
   }
 }
 
-export function offerRefusal(state: ModesState, offer: Pick<Offer, 'task' | 'kind' | 'name'>): string | undefined {
-  const mode = modeOf(state, offer.task)
+export function offerRefusal(state: RolesState, offer: Pick<Offer, 'task' | 'kind' | 'name'>): string | undefined {
+  const role = roleOf(state, offer.task)
   const key = offerKeys[offer.kind]
-  const gate = mode?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf(denied[key]), offer.name))
-  if (mode === undefined || gate === undefined) return undefined
+  const gate = role?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf(denied[key]), offer.name))
+  if (role === undefined || gate === undefined) return undefined
   const { reason, ...target } = gate
-  return reasonOf(mode, 'refuses', target, reason)
+  return reasonOf(role, 'refuses', target, reason)
 }
 
 function isOffered(gate: Target): boolean {
   return Object.values(offerKeys).some((key) => gate[key] !== undefined)
 }
 
-function reasonOf(mode: ModeSpec, verb: string, target: Target, reason: string | undefined): string {
-  return `${mode.name} mode ${verb} ${describe(target)}.${reason === undefined ? '' : ` ${reason}`}`
+function reasonOf(role: RoleSpec, verb: string, target: Target, reason: string | undefined): string {
+  return `The ${role.name} role ${verb} ${describe(target)}.${reason === undefined ? '' : ` ${reason}`}`
 }
 
 function matchesName(patterns: readonly string[], name: string): boolean {
@@ -57,31 +57,31 @@ function matchesName(patterns: readonly string[], name: string): boolean {
   return patterns.some((pattern) => !pattern.startsWith('!') && matches(pattern)) && !patterns.some((pattern) => pattern.startsWith('!') && matches(pattern.slice(1)))
 }
 
-export function modeTransitions(): Job<void, ModesState> {
+export function roleTransitions(): Job<void, RolesState> {
   return (job) => {
     afterCall(
       job,
       async (call, workspace) => {
-        const mode = modeOf(job.mod.state, call.agentId)
-        for (const { enter, ...target } of mode?.after ?? []) {
-          if ((await decidePermission({ deny: [target as Rule<ModesState>] }, call, workspace, job.mod, async (run) => run())) === undefined) continue
-          enterMode(job.mod, enter, call.agentId, { kind: 'transition', name: `${mode?.name ?? ''} after ${describe(target)}` })
-          return [`The session is now in ${enter} mode.`]
+        const role = roleOf(job.mod.state, call.agentId)
+        for (const { enter, ...target } of role?.after ?? []) {
+          if ((await decidePermission({ deny: [target as Rule<RolesState>] }, call, workspace, job.mod, async (run) => run())) === undefined) continue
+          enterRole(job.mod, enter, call.agentId, { kind: 'transition', name: `${role?.name ?? ''} after ${describe(target)}` })
+          return [`The session is now in the ${enter} role.`]
         }
         return []
       },
-      (error) => [`Modes could not check the mode's transitions: ${messageOf(error)}`],
+      (error) => [`Roles could not check the role's transitions: ${messageOf(error)}`],
     )
-    job.announce('mode transitions')
+    job.announce('role transitions')
   }
 }
 
-export function factsOf(mode: ModeSpec): readonly string[] {
+export function factsOf(role: RoleSpec): readonly string[] {
   return [
-    ...mode.deny.map((gate) => `refuses ${describe(gate)}`),
-    ...mode.ask.map((gate) => `asks before ${describe(gate)}`),
-    ...(mode.lasts === 'turn' ? ['lasts one turn'] : []),
-    ...mode.after.map(({ enter: next, ...target }) => `enters ${next} after ${describe(target)}`),
+    ...role.deny.map((gate) => `refuses ${describe(gate)}`),
+    ...role.ask.map((gate) => `asks before ${describe(gate)}`),
+    ...(role.lasts === 'turn' ? ['lasts one turn'] : []),
+    ...role.after.map(({ enter: next, ...target }) => `enters ${next} after ${describe(target)}`),
   ]
 }
 

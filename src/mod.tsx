@@ -8,15 +8,15 @@ import { resolve } from '../node_modules/@cmodjs/core/path.js'
 import { parseShell } from '../node_modules/@cmodjs/core/shell.js'
 import { answersOf } from './answers.js'
 import { connect } from './connection.js'
-import { modeCommands, nextMode } from './jobs/mode-commands.js'
-import { factsOf, modeOffers, modeRules, modeTransitions } from './jobs/mode-gates.js'
-import { ruleModes } from './jobs/rule-modes.js'
-import { enterMode, modeNameOf, modeOf, onModeEntered, rulesToTell, skillModeOf } from './mode-state.js'
+import { roleCommands, nextRole } from './jobs/role-commands.js'
+import { factsOf, roleOffers, roleRules, roleTransitions } from './jobs/role-gates.js'
+import { ruleRoles } from './jobs/rule-roles.js'
+import { enterRole, roleNameOf, roleOf, onRoleEntered, rulesToTell, skillRoleOf } from './role-state.js'
 import { rulesOf, type EntryCause } from './protocol.js'
-import { initialState, type ModesState } from './state.js'
-import { modesView } from './views/modes.js'
-import { modeWidget } from './widgets/mode.js'
-import type { ModesView } from '../types/index.js'
+import { initialState, type RolesState } from './state.js'
+import { rolesView } from './views/roles.js'
+import { roleWidget } from './widgets/role.js'
+import type { RolesView } from '../types/index.js'
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -33,113 +33,113 @@ function filesOf(name: string, input: Fields, cwd: string): { readonly read: rea
   return { read: reads.map((file) => resolve(cwd, file)), changed: writes.map((file) => resolve(cwd, file)) }
 }
 
-function listOfModes(state: ModesState): string {
-  const defined = state.memory.definitions?.modes ?? []
+function listOfRoles(state: RolesState): string {
+  const defined = state.memory.definitions?.roles ?? []
   const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
   const problemLines = problems.length === 0 ? [] : ['', 'Problems:', ...problems]
-  if (defined.length === 0) return ['No modes are defined. A mode is a Markdown file in ~/.claude/cmods/modes/ or a project\'s .claude/cmods/modes/.', ...problemLines].join('\n')
-  const { main, agents } = state.session.modes
-  const lines = defined.flatMap((mode) => [
-    `- ${mode.name}${mode.description === '' ? '' : `: ${mode.description}`}${mode.name === main ? ' (the session is in it)' : ''}`,
-    ...factsOf(mode).map((fact) => `  ${fact}`),
+  if (defined.length === 0) return ['No roles are defined. A role is a Markdown file in ~/.claude/cmods/roles/ or a project\'s .claude/cmods/roles/.', ...problemLines].join('\n')
+  const { main, agents } = state.session.roles
+  const lines = defined.flatMap((role) => [
+    `- ${role.name}${role.description === '' ? '' : `: ${role.description}`}${role.name === main ? ' (the session is in it)' : ''}`,
+    ...factsOf(role).map((fact) => `  ${fact}`),
   ])
-  const subagents = Object.entries(agents).map(([agent, mode]) => `- ${agent} is in ${mode}`)
+  const subagents = Object.entries(agents).map(([agent, role]) => `- ${agent} is in ${role}`)
   return [
-    `The modes, in order. The session is ${main === undefined ? 'in no mode' : `in ${main}`}.`,
+    `The roles, in order. The session is ${main === undefined ? 'in no role' : `in ${main}`}.`,
     ...lines,
     ...(subagents.length === 0 ? [] : ['', 'Subagents:', ...subagents]),
     ...problemLines,
   ].join('\n')
 }
 
-function modesViewOf(state: ModesState, defaultMode: string): ModesView {
+function rolesViewOf(state: RolesState, defaultRole: string): RolesView {
   const definitions = state.memory.definitions
-  const names = (definitions?.modes ?? []).map(({ name }) => name)
+  const names = (definitions?.roles ?? []).map(({ name }) => name)
   return {
-    modes: (definitions?.modes ?? []).map((mode) => ({ name: mode.name, description: mode.description, ...(mode.color === undefined ? {} : { color: mode.color }), order: mode.order, facts: factsOf(mode) })),
-    hooks: (definitions?.hooks ?? []).map(({ name, events, modes: names }) => ({ name, events: [...events], modes: [...names] })),
-    problems: [...(state.memory.failure === '' ? [] : [{ source: 'modes', message: state.memory.failure }]), ...(definitions?.problems ?? []).map(({ source, message }) => ({ source, message }))],
+    roles: (definitions?.roles ?? []).map((role) => ({ name: role.name, description: role.description, ...(role.color === undefined ? {} : { color: role.color }), order: role.order, facts: factsOf(role) })),
+    hooks: (definitions?.hooks ?? []).map(({ name, events, roles: names }) => ({ name, events: [...events], roles: [...names] })),
+    problems: [...(state.memory.failure === '' ? [] : [{ source: 'roles', message: state.memory.failure }]), ...(definitions?.problems ?? []).map(({ source, message }) => ({ source, message }))],
     folders: [...(definitions?.folders ?? [])],
-    defaultMode: names.includes(defaultMode) ? defaultMode : (names[0] ?? ''),
+    defaultRole: names.includes(defaultRole) ? defaultRole : (names[0] ?? ''),
   }
 }
 
-export const modes = defineMod({
-  name: 'modes',
+export const roles = defineMod({
+  name: 'roles',
   state: initialState,
   options: {
-    defaultMode: option.text({ title: 'Starting mode', description: 'The mode a new session starts in. Leave it empty to start in the first mode.', default: '' }),
+    defaultRole: option.text({ title: 'Starting role', description: 'The role a new session starts in. Leave it empty to start in the first role.', default: '' }),
   },
   hotkeys: {
-    cycle: { title: 'Switch to the next mode', default: 'shift+tab' },
+    cycle: { title: 'Switch to the next role', default: 'shift+tab' },
   },
 
   async setup(mod) {
     const stepsAside = await mods.isLoaded('cmod-claude-code')
-    const defaultMode = () => mod.options.defaultMode
+    const defaultRole = () => mod.options.defaultRole
     const link = connect(mod)
-    const commands = mod.use(modeCommands())
-    mod.use(permissions(modeRules))
-    mod.use(modeOffers())
-    mod.use(modeTransitions())
-    mod.use(ruleModes())
-    mod.use(prompt({ name: 'Mode', prompt: (_input, current) => {
-      const mode = modeOf(current.state, undefined)
-      return mode === undefined ? undefined : rulesOf(mode)
+    const commands = mod.use(roleCommands())
+    mod.use(permissions(roleRules))
+    mod.use(roleOffers())
+    mod.use(roleTransitions())
+    mod.use(ruleRoles())
+    mod.use(prompt({ name: 'Role', prompt: (_input, current) => {
+      const role = roleOf(current.state, undefined)
+      return role === undefined ? undefined : rulesOf(role)
     } }))
 
-    const enter = (mode: string, cause: EntryCause): string | undefined => {
+    const enter = (role: string, cause: EntryCause): string | undefined => {
       try {
-        enterMode(mod, mode, undefined, cause)
+        enterRole(mod, role, undefined, cause)
         return undefined
       } catch (error) {
         return messageOf(error)
       }
     }
     const cycle = (by: string) => {
-      const mode = nextMode(mod.state.memory.definitions, mod.state.session.modes.main)
-      if (mode === undefined) return 'No modes yet. Add a mode file to ~/.claude/cmods/modes/, such as review.md.'
-      return enter(mode, { kind: 'command', name: by })
+      const role = nextRole(mod.state.memory.definitions, mod.state.session.roles.main)
+      if (role === undefined) return 'No roles yet. Add a role file to ~/.claude/cmods/roles/, such as review.md.'
+      return enter(role, { kind: 'command', name: by })
     }
-    const toastFailure = (mode: string, failure: string | undefined) => void (failure === undefined || mod.toast.error(`Modes could not enter ${mode}`, { description: failure }))
+    const toastFailure = (role: string, failure: string | undefined) => void (failure === undefined || mod.toast.error(`Roles could not enter ${role}`, { description: failure }))
 
-    const enterFromPanel = (mode: string) => enter(mode, { kind: 'command', name: 'panel' })
+    const enterFromPanel = (role: string) => enter(role, { kind: 'command', name: 'panel' })
     const cycleFromBand = () => cycle('band')
     let view: View | undefined
     if (!stepsAside) {
-      view = mod.views.add(modesView((mode) => toastFailure(mode, enterFromPanel(mode)), defaultMode))
-      mod.widgets.add(modeWidget(() => toastFailure('the next mode', cycleFromBand())))
+      view = mod.views.add(rolesView((role) => toastFailure(role, enterFromPanel(role)), defaultRole))
+      mod.widgets.add(roleWidget(() => toastFailure('the next role', cycleFromBand())))
     }
-    mod.hotkeys.cycle.onPress(() => toastFailure('the next mode', cycle('hotkey')))
+    mod.hotkeys.cycle.onPress(() => toastFailure('the next role', cycle('hotkey')))
 
     mod.use(
       slashCommand({
-        name: 'mode',
-        description: 'Switch to the next mode, or to the mode you name',
-        argumentHint: '[mode]',
+        name: 'role',
+        description: 'Switch to the next role, or to the role you name',
+        argumentHint: '[role]',
         immediate: true,
         reply: ({ args }) => {
           const named = args.trim()
-          const failure = named === '' ? cycle('mode') : enter(named, { kind: 'command', name: 'mode' })
-          return failure === undefined ? undefined : `/mode failed: ${failure}`
+          const failure = named === '' ? cycle('role') : enter(named, { kind: 'command', name: 'role' })
+          return failure === undefined ? undefined : `/role failed: ${failure}`
         },
       }),
     )
     mod.use(
       tool({
-        name: 'list_modes',
-        description: "List Modes' modes in order, with what each refuses, asks about, and enters, the mode the session and each subagent is in, and each problem in the mode files and hook scripts.",
+        name: 'list_roles',
+        description: "List Roles' roles in order, with what each refuses, asks about, and enters, the role the session and each subagent is in, and each problem in the role files and hook scripts.",
         isDeferred: true,
         execute: async () => {
           await refresh()
-          return listOfModes(mod.state)
+          return listOfRoles(mod.state)
         },
       }),
     )
     mod.use(
       slashCommand({
-        name: 'modes',
-        description: 'Show or hide the Modes view: the modes, the hook scripts, and their problems',
+        name: 'roles',
+        description: 'Show or hide the Roles view: the roles, the hook scripts, and their problems',
         immediate: true,
         reply: () => view?.toggle({ focus: true }),
       }),
@@ -156,7 +156,7 @@ export const modes = defineMod({
         syncCommands()
         link.changed({ projectRoot: sessions.current.project })
       } catch (error) {
-        mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
+        mod.state.memory.failure = `Roles could not read the roles: ${messageOf(error)}`
       }
     }
     let reading: Promise<void> | undefined
@@ -177,14 +177,14 @@ export const modes = defineMod({
     const definitionsRead = async () => {
       if (mod.state.memory.definitions === null) await (reading ?? refresh())
     }
-    const enterAs = (mode: string | undefined, agentId: string | undefined, cause: EntryCause) => {
-      if (mode !== undefined) enterMode(mod, mode, agentId, cause)
+    const enterAs = (role: string | undefined, agentId: string | undefined, cause: EntryCause) => {
+      if (role !== undefined) enterRole(mod, role, agentId, cause)
     }
 
     const runHooks = async (name: string, place: { readonly task?: string | undefined; readonly agentType?: string | undefined; readonly cwd?: string | undefined }, fields: Fields, commandLines: readonly (readonly string[])[] = []) => {
-      const mode = modeNameOf(mod.state, place.task)
+      const role = roleNameOf(mod.state, place.task)
       const hooks = mod.state.memory.definitions?.hooks ?? []
-      if (!hooks.some(({ events, modes: names }) => events.includes(name) && (names.length === 0 || (mode !== undefined && names.includes(mode))))) return []
+      if (!hooks.some(({ events, roles: names }) => events.includes(name) && (names.length === 0 || (role !== undefined && names.includes(role))))) return []
       const cwd = place.cwd ?? sessions.current.cwd
       const input = {
         hook_event_name: name,
@@ -194,13 +194,13 @@ export const modes = defineMod({
         ...(place.agentType === undefined ? {} : { agent_type: place.agentType }),
         ...fields,
       }
-      const effects = await link.hook(name, input, { session: { id: sessions.current.id, projectRoot: sessions.current.project, cwd }, mode, agentId: place.task, commands: commandLines })
-      for (const effect of effects) if ('enter' in effect) enterMode(mod, effect.enter, place.task, { kind: 'hook', name: effect.hook })
+      const effects = await link.hook(name, input, { session: { id: sessions.current.id, projectRoot: sessions.current.project, cwd }, role, agentId: place.task, commands: commandLines })
+      for (const effect of effects) if ('enter' in effect) enterRole(mod, effect.enter, place.task, { kind: 'hook', name: effect.hook })
       return effects
     }
     const toldRules = (agentId: string | undefined, always: boolean) => {
-      const mode = agentId === undefined ? undefined : rulesToTell(mod.state, agentId, always)
-      return mode === undefined ? [] : [{ context: rulesOf(mode) }]
+      const role = agentId === undefined ? undefined : rulesToTell(mod.state, agentId, always)
+      return role === undefined ? [] : [{ context: rulesOf(role) }]
     }
     const toolFields = (call: { readonly callId?: string | undefined; readonly name: string; readonly input: Fields }, cwd: string) => ({
       tool_name: call.name,
@@ -209,12 +209,12 @@ export const modes = defineMod({
       files: filesOf(call.name, call.input, cwd),
     })
 
-    const startMode = (agentType: string | undefined) => {
+    const startRole = (agentType: string | undefined) => {
       const definitions = mod.state.memory.definitions
-      if (mod.state.session.modes.main !== undefined || definitions === null) return
-      const fromAgent = agentType === undefined ? undefined : definitions.agentModes[agentType]
-      const names = definitions.modes.map(({ name }) => name)
-      const initial = fromAgent ?? (names.includes(defaultMode()) ? defaultMode() : names[0])
+      if (mod.state.session.roles.main !== undefined || definitions === null) return
+      const fromAgent = agentType === undefined ? undefined : definitions.agentRoles[agentType]
+      const names = definitions.roles.map(({ name }) => name)
+      const initial = fromAgent ?? (names.includes(defaultRole()) ? defaultRole() : names[0])
       enterAs(initial, undefined, fromAgent === undefined || agentType === undefined ? { kind: 'start' } : { kind: 'agent', name: agentType })
     }
 
@@ -222,7 +222,7 @@ export const modes = defineMod({
     sessions.current.beforeSessionStart((start) => {
       sessionStartNote = (async () => {
         await definitionsRead()
-        startMode(start.agentType)
+        startRole(start.agentType)
         return answersOf(await runHooks('SessionStart', start, { source: start.source })).note
       })().catch((error: unknown) => {
         mod.log(`The SessionStart hook scripts failed: ${messageOf(error)}`, { level: 'error' })
@@ -237,9 +237,9 @@ export const modes = defineMod({
       if (message.task === undefined) {
         await definitionsRead()
         const startNote = await sessionStartNote
-        startMode(sessions.current.agentType)
+        startRole(sessions.current.agentType)
         const skill = /^\/([^\s]+)/.exec(message.text)?.[1]
-        if (skill !== undefined) enterAs(skillModeOf(mod.state, skill), undefined, { kind: 'skill', name: skill })
+        if (skill !== undefined) enterAs(skillRoleOf(mod.state, skill), undefined, { kind: 'skill', name: skill })
         const { refuse, note } = answersOf([...(startNote === undefined ? [] : [{ context: startNote }]), ...(await runHooks('UserPromptSubmit', {}, { prompt: message.text }))])
         if (refuse !== undefined) return { refuse }
         sessionStartNote = Promise.resolve(undefined)
@@ -248,7 +248,7 @@ export const modes = defineMod({
       if (startedTasks.has(message.task)) return undefined
       startedTasks.add(message.task)
       const agentType = message.agentType
-      if (agentType !== undefined) enterAs(mod.state.memory.definitions?.agentModes[agentType], message.task, { kind: 'agent', name: agentType })
+      if (agentType !== undefined) enterAs(mod.state.memory.definitions?.agentRoles[agentType], message.task, { kind: 'agent', name: agentType })
       const { note } = answersOf([...(await runHooks('SubagentStart', message, { agent_type: agentType })), ...toldRules(message.task, true)])
       return note === undefined ? undefined : { note }
     })
@@ -261,7 +261,7 @@ export const modes = defineMod({
     })
     sessions.current.agents.beforeToolResult(async (result) => {
       const skill = result.name === 'Skill' ? result.input['skill'] : undefined
-      if (typeof skill === 'string') enterAs(skillModeOf(mod.state, skill), result.task, { kind: 'skill', name: skill })
+      if (typeof skill === 'string') enterAs(skillRoleOf(mod.state, skill), result.task, { kind: 'skill', name: skill })
       const outcome = result.isError ? { error: typeof result.output === 'string' ? result.output : JSON.stringify(result.output) } : { tool_response: result.output }
       const event = result.isError ? 'PostToolUseFailure' : 'PostToolUse'
       const effects = [...(await runHooks(event, { task: result.task, cwd: result.cwd }, { ...toolFields(result, result.cwd), ...outcome }, commandsOf(result.name, result.input))), ...toldRules(result.task, false)]
@@ -277,7 +277,7 @@ export const modes = defineMod({
         return refuse !== undefined ? { refuse } : note === undefined ? undefined : { note }
       }
       const { previous } = mod.state.session
-      if (modeOf(mod.state, undefined)?.lasts === 'turn' && previous !== null) enterAs(previous, undefined, { kind: 'turn-end' })
+      if (roleOf(mod.state, undefined)?.lasts === 'turn' && previous !== null) enterAs(previous, undefined, { kind: 'turn-end' })
       const { refuse, note } = answersOf(await runHooks('Stop', {}, { stop_hook_active: turn.isAfterRefusal === true, ...ending }))
       return refuse !== undefined ? { refuse } : note === undefined ? undefined : { note }
     })
@@ -287,12 +287,12 @@ export const modes = defineMod({
     })
     sessions.current.onNotification((notification) => runHooks('Notification', notification, { message: notification.text }))
     link.onChange(() => refresh())
-    onModeEntered(mod, () => link.changed({ session: sessions.current.id }))
+    onRoleEntered(mod, () => link.changed({ session: sessions.current.id }))
     link.answer({
-      modes: () => modesViewOf(mod.state, defaultMode()),
+      roles: () => rolesViewOf(mod.state, defaultRole()),
       current: () => {
-        const { modeTab } = mod.state.memory
-        return { mode: mod.state.session.modes.main ?? null, tab: modeTab === null ? null : { title: modeTab.title, markdown: modeTab.markdown } }
+        const { roleTab } = mod.state.memory
+        return { role: mod.state.session.roles.main ?? null, tab: roleTab === null ? null : { title: roleTab.title, markdown: roleTab.markdown } }
       },
       enter: enterFromPanel,
       cycle: cycleFromBand,
@@ -301,21 +301,21 @@ export const modes = defineMod({
     void refresh()
 
     return {
-      current: async ({ agentId }: { readonly agentId?: string }) => ({ mode: modeNameOf(mod.state, agentId) ?? null }),
-      enter: async ({ mode, agentId, by }: { readonly mode: string; readonly agentId?: string; readonly by: string }) => {
-        enterMode(mod, mode, agentId, { kind: 'mod', name: by })
-        return { mode }
+      current: async ({ agentId }: { readonly agentId?: string }) => ({ role: roleNameOf(mod.state, agentId) ?? null }),
+      enter: async ({ role, agentId, by }: { readonly role: string; readonly agentId?: string; readonly by: string }) => {
+        enterRole(mod, role, agentId, { kind: 'mod', name: by })
+        return { role }
       },
-      modes: async () => ({ modes: (mod.state.memory.definitions?.modes ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
-      entries: async () => ({ entries: mod.state.session.entries.map(({ mode, agentId, cause, at }) => ({ mode, cause: causeText(cause), at, ...(agentId === undefined ? {} : { agentId }) })) }),
+      roles: async () => ({ roles: (mod.state.memory.definitions?.roles ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
+      entries: async () => ({ entries: mod.state.session.entries.map(({ role, agentId, cause, at }) => ({ role, cause: causeText(cause), at, ...(agentId === undefined ? {} : { agentId }) })) }),
       showTab: async ({ title, markdown }: { readonly title: string; readonly markdown: string }) => {
-        mod.state.memory.modeTab = { title, markdown }
-        mod.state.session.tab = 'mode'
+        mod.state.memory.roleTab = { title, markdown }
+        mod.state.session.tab = 'role'
         link.changed({ session: sessions.current.id })
         return {}
       },
       hideTab: async () => {
-        mod.state.memory.modeTab = null
+        mod.state.memory.roleTab = null
         link.changed({ session: sessions.current.id })
         return {}
       },

@@ -8647,7 +8647,7 @@ function defineMod(definition) {
 
 // node_modules/@cmodjs/core/path.js
 import { basename as basename5, dirname as dirname3, extname, isAbsolute, join, normalize, relative, resolve as resolve8 } from "./cmod-vendor.js";
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/answers.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -8936,18 +8936,18 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/protocol.ts
-var modeColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
-var modeName = /^[A-Za-z0-9_-]{1,64}$/;
-function rulesOf(mode) {
-  return [`Mode: ${mode.name}${mode.description === "" ? "" : ` (${mode.description})`}`, mode.rules].filter((part) => part !== "").join(`
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/protocol.ts
+var roleColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
+var roleName = /^[A-Za-z0-9_-]{1,64}$/;
+function rulesOf(role) {
+  return [`Role: ${role.name}${role.description === "" ? "" : ` (${role.description})`}`, role.rules].filter((part) => part !== "").join(`
 
 `);
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/definitions.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/definitions.ts
 var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
-var modeKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
+var roleKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
   const problems = [];
   const found = new Map;
@@ -8955,56 +8955,56 @@ function definitionsOf(scripts, files, agents, skills) {
     try {
       if (file.error !== undefined)
         throw new Error(file.error);
-      const mode = readModeFile(file);
-      found.set(mode.name, mode);
+      const role = readRoleFile(file);
+      found.set(role.name, role);
     } catch (error) {
       problems.push({ source: file.path, message: error instanceof Error ? error.message : String(error) });
     }
   }
-  const modes = [...found.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name));
-  const names = modes.map(({ name }) => name).join(", ") || "the modes you define";
-  for (const mode of modes) {
-    for (const transition of mode.after)
+  const roles = [...found.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name));
+  const names = roles.map(({ name }) => name).join(", ") || "the roles you define";
+  for (const role of roles) {
+    for (const transition of role.after)
       if (!found.has(transition.enter))
-        problems.push({ source: mode.source, message: `after enters "${transition.enter}", which no mode file defines.` });
+        problems.push({ source: role.source, message: `after enters "${transition.enter}", which no role file defines.` });
   }
   for (const hook of scripts.hooks) {
-    for (const name of hook.modes)
+    for (const name of hook.roles)
       if (!found.has(name))
-        problems.push({ source: hook.source, message: `mode names "${name}", which no mode file defines.` });
+        problems.push({ source: hook.source, message: `role names "${name}", which no role file defines.` });
   }
-  const modesOf = (listed) => Object.fromEntries(listed.flatMap((item) => {
-    const mode = item.metadata["mode"];
-    if (mode === undefined)
+  const rolesOf = (listed) => Object.fromEntries(listed.flatMap((item) => {
+    const role = item.metadata["role"];
+    if (role === undefined)
       return [];
-    if (typeof mode !== "string" || !found.has(mode)) {
-      problems.push({ source: item.path ?? item.name, message: `metadata modes.mode: ${JSON.stringify(mode)} names no mode file. Use one of ${names}.` });
+    if (typeof role !== "string" || !found.has(role)) {
+      problems.push({ source: item.path ?? item.name, message: `metadata roles.role: ${JSON.stringify(role)} names no role file. Use one of ${names}.` });
       return [];
     }
-    return [[item.name, mode]];
+    return [[item.name, role]];
   }));
   return {
     ...scripts,
-    modes,
-    agentModes: modesOf(agents),
-    skillModes: modesOf(skills),
+    roles,
+    agentRoles: rolesOf(agents),
+    skillRoles: rolesOf(skills),
     problems: [...problems, ...scripts.problems]
   };
 }
-function readModeFile(file) {
+function readRoleFile(file) {
   const name = basename5(file.path, ".md");
-  if (!modeName.test(name))
-    throw new Error(`"${name}" is not a mode name. Name the file with 1 to 64 letters, digits, "_", or "-", such as review.md.`);
+  if (!roleName.test(name))
+    throw new Error(`"${name}" is not a role name. Name the file with 1 to 64 letters, digits, "_", or "-", such as review.md.`);
   const data = file.metadata;
   for (const key of Object.keys(data))
-    if (!modeKeys.has(key))
-      throw new Error(`metadata modes.${key} is not a mode key. Use ${[...modeKeys].join(", ")}.`);
+    if (!roleKeys.has(key))
+      throw new Error(`metadata roles.${key} is not a role key. Use ${[...roleKeys].join(", ")}.`);
   const order = data["order"];
   if (order !== undefined && typeof order !== "number")
     throw new Error("order is not a number. Write a number, such as order: 1.");
   const color = data["color"];
-  if (color !== undefined && !modeColors.includes(color))
-    throw new Error(`color is "${String(color)}". Use one of ${modeColors.join(", ")}, as an Agent's color.`);
+  if (color !== undefined && !roleColors.includes(color))
+    throw new Error(`color is "${String(color)}". Use one of ${roleColors.join(", ")}, as an Agent's color.`);
   const lasts = data["lasts"];
   if (lasts !== undefined && lasts !== "turn")
     throw new Error(`lasts is "${String(lasts)}". The one value is turn, or leave it out.`);
@@ -9068,21 +9068,21 @@ function transitionOf(rule, where) {
       throw new Error(`${where} has "${field}". A transition holds one target and enter.`);
   }
   const enter = rule["enter"];
-  if (typeof enter !== "string" || !modeName.test(enter))
-    throw new Error(`${where}.enter is not a mode name.`);
+  if (typeof enter !== "string" || !roleName.test(enter))
+    throw new Error(`${where}.enter is not a role name.`);
   return { ...target, enter };
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/connection.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/connection.ts
 var refusal2 = (failure) => failure === undefined ? {} : { refuse: failure };
 function connect(mod) {
-  const claudeModes = mod.use(program({ command: ["claude-modes", "serve"], singleInstance: true }));
-  const provider = () => claudeModes.provider("modes/Program");
-  const folders = () => ["~/.claude/cmods/modes", `${sessions.current.project}/.claude/cmods/modes`];
+  const claudeRoles = mod.use(program({ command: ["claude-roles", "serve"], singleInstance: true }));
+  const provider = () => claudeRoles.provider("roles/Program");
+  const folders = () => ["~/.claude/cmods/roles", `${sessions.current.project}/.claude/cmods/roles`];
   const connection = {
     async hook(event, input, context) {
-      const modes = (mod.state.memory.definitions?.modes ?? []).map(({ name }) => name);
-      const answer = await (await provider()).hook({ projectRoot: sessions.current.project, modes, event, input, context });
+      const roles = (mod.state.memory.definitions?.roles ?? []).map(({ name }) => name);
+      const answer = await (await provider()).hook({ projectRoot: sessions.current.project, roles, event, input, context });
       if (answer.version !== mod.state.memory.definitions?.version)
         await connection.refresh();
       return answer.effects;
@@ -9114,109 +9114,109 @@ function connect(mod) {
           listener.remove();
         const session = { session: sessions.current.id };
         listeners = [
-          program.beforeModes({ projectRoot: sessions.current.project }, () => answers.modes()),
+          program.beforeRoles({ projectRoot: sessions.current.project }, () => answers.roles()),
           program.beforeCurrent(session, () => answers.current()),
-          program.beforeEnter(session, ({ mode }) => refusal2(answers.enter(mode))),
+          program.beforeEnter(session, ({ role }) => refusal2(answers.enter(role))),
           program.beforeCycle(session, () => refusal2(answers.cycle()))
         ];
         await program.changed({ session: sessions.current.id, projectRoot: sessions.current.project });
       };
-      const logFailure = (step) => (error) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: "warning" });
-      listen().catch(logFailure("answer modes/Modes"));
-      providers("cmod/Providers").then(([watch]) => watch?.onChange({ interface: "modes/Program" }, () => listen().catch(logFailure("answer modes/Modes")))).catch(logFailure("hear when the claude-modes program restarts"));
+      const logFailure = (step) => (error) => mod.log(`Roles could not ${step}: ${messageOf(error)}`, { level: "warning" });
+      listen().catch(logFailure("answer roles/Roles"));
+      providers("cmod/Providers").then(([watch]) => watch?.onChange({ interface: "roles/Program" }, () => listen().catch(logFailure("answer roles/Roles")))).catch(logFailure("hear when the claude-roles program restarts"));
     },
     changed(change) {
-      provider().then((program) => program.changed(change)).catch((error) => mod.log(`Modes could not tell modes/Modes what changed: ${messageOf(error)}`, { level: "warning" }));
+      provider().then((program) => program.changed(change)).catch((error) => mod.log(`Roles could not tell roles/Roles what changed: ${messageOf(error)}`, { level: "warning" }));
     }
   };
   return connection;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/mode-state.ts
-function modeNameOf(state, agentId) {
-  const { modes } = state.session;
-  return (agentId === undefined ? undefined : modes.agents[agentId]) ?? modes.main;
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/role-state.ts
+function roleNameOf(state, agentId) {
+  const { roles } = state.session;
+  return (agentId === undefined ? undefined : roles.agents[agentId]) ?? roles.main;
 }
-function modeOf(state, agentId) {
-  const name = modeNameOf(state, agentId);
-  return state.memory.definitions?.modes.find((mode) => mode.name === name);
+function roleOf(state, agentId) {
+  const name = roleNameOf(state, agentId);
+  return state.memory.definitions?.roles.find((role) => role.name === name);
 }
 var enteredListeners = new WeakMap;
-function onModeEntered(mod, listener) {
+function onRoleEntered(mod, listener) {
   enteredListeners.set(mod, listener);
 }
-function enterMode(mod, mode, agentId, cause) {
+function enterRole(mod, role, agentId, cause) {
   const { state } = mod;
-  const names = state.memory.definitions?.modes.map(({ name }) => name) ?? [];
-  if (!names.includes(mode))
-    throw new Error(`"${mode}" is not a mode. The modes are ${names.join(", ") || "not defined yet"}.`);
-  const { modes } = state.session;
-  const current = agentId === undefined ? modes.main : modes.agents[agentId];
-  if (current === mode)
+  const names = state.memory.definitions?.roles.map(({ name }) => name) ?? [];
+  if (!names.includes(role))
+    throw new Error(`"${role}" is not a role. The roles are ${names.join(", ") || "not defined yet"}.`);
+  const { roles } = state.session;
+  const current = agentId === undefined ? roles.main : roles.agents[agentId];
+  if (current === role)
     return;
-  const deniedTools = (name) => JSON.stringify(state.memory.definitions?.modes.find((each) => each.name === name)?.deny.filter(({ tool }) => tool !== undefined) ?? []);
-  const before = modeNameOf(state, agentId);
-  const changesTools = before !== undefined && deniedTools(before) !== deniedTools(mode);
+  const deniedTools = (name) => JSON.stringify(state.memory.definitions?.roles.find((each) => each.name === name)?.deny.filter(({ tool }) => tool !== undefined) ?? []);
+  const before = roleNameOf(state, agentId);
+  const changesTools = before !== undefined && deniedTools(before) !== deniedTools(role);
   if (agentId === undefined) {
     state.session.previous = current ?? null;
-    state.session.modes = { ...modes, main: mode };
+    state.session.roles = { ...roles, main: role };
   } else {
-    state.session.modes = { ...modes, agents: { ...modes.agents, [agentId]: mode } };
+    state.session.roles = { ...roles, agents: { ...roles.agents, [agentId]: role } };
   }
-  state.session.entries = [...state.session.entries, { mode, agentId, cause, at: Date.now() }];
+  state.session.entries = [...state.session.entries, { role, agentId, cause, at: Date.now() }];
   enteredListeners.get(mod)?.();
   if (changesTools)
-    sessions.current.invalidateOffers({ breakPromptCache: true }).catch((error) => mod.log(`Modes could not update the tools Claude sees in ${mode}: ${messageOf(error)}`, { level: "warning" }));
+    sessions.current.invalidateOffers({ breakPromptCache: true }).catch((error) => mod.log(`Roles could not update the tools Claude sees in ${role}: ${messageOf(error)}`, { level: "warning" }));
 }
-function skillModeOf(state, skill) {
-  const skillModes = state.memory.definitions?.skillModes ?? {};
-  return skillModes[skill] ?? skillModes[skill.slice(skill.lastIndexOf(":") + 1)];
+function skillRoleOf(state, skill) {
+  const skillRoles = state.memory.definitions?.skillRoles ?? {};
+  return skillRoles[skill] ?? skillRoles[skill.slice(skill.lastIndexOf(":") + 1)];
 }
 function rulesToTell(state, agentId, always) {
-  const own = state.session.modes.agents[agentId];
+  const own = state.session.roles.agents[agentId];
   if (!always && (own === undefined || state.session.told[agentId] === own))
     return;
-  const mode = modeOf(state, agentId);
-  if (mode !== undefined)
-    state.session.told = { ...state.session.told, [agentId]: mode.name };
-  return mode;
+  const role = roleOf(state, agentId);
+  if (role !== undefined)
+    state.session.told = { ...state.session.told, [agentId]: role.name };
+  return role;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/jobs/mode-commands.ts
-var ownCommands = new Set(["mode", "modes"]);
-function nextMode(definitions, current) {
-  const names = definitions?.modes.map(({ name }) => name) ?? [];
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/jobs/role-commands.ts
+var ownCommands = new Set(["role", "roles"]);
+function nextRole(definitions, current) {
+  const names = definitions?.roles.map(({ name }) => name) ?? [];
   const index = current === undefined ? -1 : names.indexOf(current);
   return names[(index + 1) % names.length];
 }
-function modeCommands() {
+function roleCommands() {
   return ({ mod, announce }) => {
     const added = new Set;
-    announce("a command for each mode");
+    announce("a command for each role");
     return {
       sync(definitions) {
-        for (const mode of definitions.modes) {
-          if (added.has(mode.name) || ownCommands.has(mode.name))
+        for (const role of definitions.roles) {
+          if (added.has(role.name) || ownCommands.has(role.name))
             continue;
-          added.add(mode.name);
+          added.add(role.name);
           try {
             mod.use(slashCommand({
-              name: mode.name,
-              description: mode.description === "" ? `Switch to ${mode.name} mode` : `Switch to ${mode.name} mode: ${mode.description}`,
+              name: role.name,
+              description: role.description === "" ? `Switch to the ${role.name} role` : `Switch to the ${role.name} role: ${role.description}`,
               immediate: true,
               reply: async () => {
-                if (!mod.state.memory.definitions?.modes.some(({ name }) => name === mode.name))
-                  return `/${mode.name} no longer applies: its mode file is gone.`;
+                if (!mod.state.memory.definitions?.roles.some(({ name }) => name === role.name))
+                  return `/${role.name} no longer applies: its role file is gone.`;
                 try {
-                  enterMode(mod, mode.name, undefined, { kind: "command", name: mode.name });
+                  enterRole(mod, role.name, undefined, { kind: "command", name: role.name });
                   return;
                 } catch (error) {
-                  return `/${mode.name} failed: ${messageOf(error)}`;
+                  return `/${role.name} failed: ${messageOf(error)}`;
                 }
               }
             }));
           } catch (error) {
-            mod.log(`/${mode.name} is not added: ${messageOf(error)}`, { level: "warning" });
+            mod.log(`/${role.name} is not added: ${messageOf(error)}`, { level: "warning" });
           }
         }
       }
@@ -9224,40 +9224,40 @@ function modeCommands() {
   };
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/jobs/mode-gates.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/jobs/role-gates.ts
 var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var offerKeys = { tool: "tool", skill: "skill", agentType: "subagent" };
-function modeRules(state) {
-  const modes = state.memory.definitions?.modes ?? [];
-  const rulesOf = (gates, verb) => modes.flatMap((mode) => gates(mode).map(({ reason, ...target }) => {
-    const inMode = (call, mod) => modeNameOf(mod.state, call.agentId) === mode.name;
-    return { ...target, when: inMode, reason: reasonOf(mode, verb, target, reason) };
+function roleRules(state) {
+  const roles = state.memory.definitions?.roles ?? [];
+  const rulesOf = (gates, verb) => roles.flatMap((role) => gates(role).map(({ reason, ...target }) => {
+    const inRole = (call, mod) => roleNameOf(mod.state, call.agentId) === role.name;
+    return { ...target, when: inRole, reason: reasonOf(role, verb, target, reason) };
   }));
   return { deny: rulesOf(({ deny }) => deny.filter((gate) => !isOffered(gate)), "refuses"), ask: rulesOf(({ ask }) => ask, "asks before") };
 }
-function modeOffers() {
+function roleOffers() {
   return (job) => {
     sessions.current.agents.beforeOffer((offer) => {
       const refuse = offerRefusal(job.mod.state, offer);
       return refuse === undefined ? undefined : { refuse };
     });
-    job.announce("mode offers");
+    job.announce("role offers");
   };
 }
 function offerRefusal(state, offer) {
-  const mode = modeOf(state, offer.task);
+  const role = roleOf(state, offer.task);
   const key = offerKeys[offer.kind];
-  const gate = mode?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf2(denied[key]), offer.name));
-  if (mode === undefined || gate === undefined)
+  const gate = role?.deny.find((denied) => denied[key] !== undefined && matchesName(listOf2(denied[key]), offer.name));
+  if (role === undefined || gate === undefined)
     return;
   const { reason, ...target } = gate;
-  return reasonOf(mode, "refuses", target, reason);
+  return reasonOf(role, "refuses", target, reason);
 }
 function isOffered(gate) {
   return Object.values(offerKeys).some((key) => gate[key] !== undefined);
 }
-function reasonOf(mode, verb, target, reason) {
-  return `${mode.name} mode ${verb} ${describe2(target)}.${reason === undefined ? "" : ` ${reason}`}`;
+function reasonOf(role, verb, target, reason) {
+  return `The ${role.name} role ${verb} ${describe2(target)}.${reason === undefined ? "" : ` ${reason}`}`;
 }
 function matchesName(patterns, name) {
   const names = [name, name.slice(name.lastIndexOf(":") + 1)];
@@ -9267,27 +9267,27 @@ function matchesName(patterns, name) {
   };
   return patterns.some((pattern) => !pattern.startsWith("!") && matches(pattern)) && !patterns.some((pattern) => pattern.startsWith("!") && matches(pattern.slice(1)));
 }
-function modeTransitions() {
+function roleTransitions() {
   return (job) => {
     afterCall(job, async (call, workspace) => {
-      const mode = modeOf(job.mod.state, call.agentId);
-      for (const { enter, ...target } of mode?.after ?? []) {
+      const role = roleOf(job.mod.state, call.agentId);
+      for (const { enter, ...target } of role?.after ?? []) {
         if (await decidePermission({ deny: [target] }, call, workspace, job.mod, async (run) => run()) === undefined)
           continue;
-        enterMode(job.mod, enter, call.agentId, { kind: "transition", name: `${mode?.name ?? ""} after ${describe2(target)}` });
-        return [`The session is now in ${enter} mode.`];
+        enterRole(job.mod, enter, call.agentId, { kind: "transition", name: `${role?.name ?? ""} after ${describe2(target)}` });
+        return [`The session is now in the ${enter} role.`];
       }
       return [];
-    }, (error) => [`Modes could not check the mode's transitions: ${messageOf(error)}`]);
-    job.announce("mode transitions");
+    }, (error) => [`Roles could not check the role's transitions: ${messageOf(error)}`]);
+    job.announce("role transitions");
   };
 }
-function factsOf(mode) {
+function factsOf(role) {
   return [
-    ...mode.deny.map((gate) => `refuses ${describe2(gate)}`),
-    ...mode.ask.map((gate) => `asks before ${describe2(gate)}`),
-    ...mode.lasts === "turn" ? ["lasts one turn"] : [],
-    ...mode.after.map(({ enter: next, ...target }) => `enters ${next} after ${describe2(target)}`)
+    ...role.deny.map((gate) => `refuses ${describe2(gate)}`),
+    ...role.ask.map((gate) => `asks before ${describe2(gate)}`),
+    ...role.lasts === "turn" ? ["lasts one turn"] : [],
+    ...role.after.map(({ enter: next, ...target }) => `enters ${next} after ${describe2(target)}`)
   ];
 }
 function describe2(target) {
@@ -9314,13 +9314,13 @@ function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/jobs/rule-modes.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/jobs/rule-roles.ts
 function offRules(state, check) {
-  const mode = modeNameOf(state, check.task);
-  const off = check.rules.filter(({ metadata }) => typeof metadata["mode"] === "string" && metadata["mode"] !== mode).map(({ id }) => [id, "off"]);
+  const role = roleNameOf(state, check.task);
+  const off = check.rules.filter(({ metadata }) => typeof metadata["role"] === "string" && metadata["role"] !== role).map(({ id }) => [id, "off"]);
   return off.length === 0 ? undefined : Object.fromEntries(off);
 }
-function ruleModes() {
+function ruleRoles() {
   return ({ mod, announce }) => {
     let listeners = [];
     const listen = async () => {
@@ -9332,38 +9332,38 @@ function ruleModes() {
         return rules === undefined ? undefined : { rules };
       }));
     };
-    const logFailure = (step) => (error) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: "warning" });
+    const logFailure = (step) => (error) => mod.log(`Roles could not ${step}: ${messageOf(error)}`, { level: "warning" });
     const listFailure = logFailure("list rulebook's providers");
     listen().catch(listFailure);
     providers("cmod/Providers").then(([watch]) => watch?.onChange({ interface: "rulebook/Rules" }, () => listen().catch(listFailure))).catch(logFailure("hear when rulebook starts or stops"));
-    announce("the mode of each rulebook rule");
+    announce("the role of each rulebook rule");
   };
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/state.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/state.ts
 var initialState = {
   memory: {
     definitions: null,
-    modeTab: null,
+    roleTab: null,
     failure: ""
   },
   session: {
     tab: "settings",
-    modes: { main: undefined, agents: {} },
+    roles: { main: undefined, agents: {} },
     previous: null,
     told: {},
     entries: []
   }
 };
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/components/settings-tab.tsx
-function SettingsTab({ mod, enter, defaultMode }) {
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/components/settings-tab.tsx
+function SettingsTab({ mod, enter, defaultRole }) {
   const { definitions, failure } = mod.state.memory;
-  const { modes } = mod.state.session;
+  const { roles } = mod.state.session;
   if (definitions === null)
     return /* @__PURE__ */ h(Text, {
       dimColor: true
-    }, failure === "" ? "Loading the modes…" : failure);
+    }, failure === "" ? "Loading the roles…" : failure);
   return /* @__PURE__ */ h(Box, {
     flexDirection: "column",
     gap: 1
@@ -9371,18 +9371,18 @@ function SettingsTab({ mod, enter, defaultMode }) {
     flexDirection: "column"
   }, /* @__PURE__ */ h(Text, {
     bold: true
-  }, "Modes"), definitions.modes.length === 0 ? /* @__PURE__ */ h(Text, {
+  }, "Roles"), definitions.roles.length === 0 ? /* @__PURE__ */ h(Text, {
     dimColor: true
-  }, "No modes yet. Add a Markdown file to one of the folders below, such as review.md.") : null, definitions.modes.map((mode) => /* @__PURE__ */ h(ModeLine, {
-    mode,
-    isCurrent: mode.name === modes.main,
+  }, "No roles yet. Add a Markdown file to one of the folders below, such as review.md.") : null, definitions.roles.map((role) => /* @__PURE__ */ h(RoleLine, {
+    role,
+    isCurrent: role.name === roles.main,
     enter
   }))), /* @__PURE__ */ h(Box, {
     flexDirection: "column"
-  }, /* @__PURE__ */ h(Text, null, `New sessions start in ${defaultMode === "" ? "the first mode" : defaultMode}.`), /* @__PURE__ */ h(Text, {
+  }, /* @__PURE__ */ h(Text, null, `New sessions start in ${defaultRole === "" ? "the first role" : defaultRole}.`), /* @__PURE__ */ h(Text, {
     dimColor: true,
     wrap: "wrap"
-  }, "Change it under modes in /config, or for a project in .claude/cmods/modes/options.json.")), /* @__PURE__ */ h(Box, {
+  }, "Change it under roles in /config, or for a project in .claude/cmods/roles/options.json.")), /* @__PURE__ */ h(Box, {
     flexDirection: "column"
   }, /* @__PURE__ */ h(Text, {
     bold: true
@@ -9390,7 +9390,7 @@ function SettingsTab({ mod, enter, defaultMode }) {
     dimColor: true
   }, "None. Add a .ts file to hooks/ in one of the folders below.") : null, definitions.hooks.map((hook) => /* @__PURE__ */ h(Text, {
     wrap: "truncate-end"
-  }, `${hook.name}  on ${hook.events.join(", ")}${hook.modes.length === 0 ? "" : `  in ${hook.modes.join(", ")}`}`))), definitions.problems.length === 0 ? /* @__PURE__ */ h(Text, {
+  }, `${hook.name}  on ${hook.events.join(", ")}${hook.roles.length === 0 ? "" : `  in ${hook.roles.join(", ")}`}`))), definitions.problems.length === 0 ? /* @__PURE__ */ h(Text, {
     dimColor: true
   }, "No problems.") : /* @__PURE__ */ h(Box, {
     flexDirection: "column"
@@ -9410,80 +9410,80 @@ function SettingsTab({ mod, enter, defaultMode }) {
     dimColor: true
   }, "A saved change applies to the next prompt.")));
 }
-function ModeLine({ mode, isCurrent, enter }) {
-  const facts = factsOf(mode);
+function RoleLine({ role, isCurrent, enter }) {
+  const facts = factsOf(role);
   return /* @__PURE__ */ h(Box, {
     flexDirection: "column"
   }, /* @__PURE__ */ h(Box, {
     gap: 1
   }, /* @__PURE__ */ h(Button, {
-    key: `enter:${mode.name}`,
+    key: `enter:${role.name}`,
     variant: isCurrent ? "primary" : "secondary",
-    label: mode.name,
-    onPress: () => enter(mode.name)
+    label: role.name,
+    onPress: () => enter(role.name)
   }, /* @__PURE__ */ h(Text, {
-    ...mode.color === undefined ? {} : { color: mode.color }
-  }, mode.name)), /* @__PURE__ */ h(Text, {
+    ...role.color === undefined ? {} : { color: role.color }
+  }, role.name)), /* @__PURE__ */ h(Text, {
     dimColor: true,
     wrap: "truncate-end"
-  }, mode.description)), facts.map((fact) => /* @__PURE__ */ h(Text, {
+  }, role.description)), facts.map((fact) => /* @__PURE__ */ h(Text, {
     dimColor: true
   }, `    ${fact}`)));
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/views/modes.tsx
-function modesView(enter, defaultMode) {
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/views/roles.tsx
+function rolesView(enter, defaultRole) {
   return {
-    id: "modes",
-    title: "Modes",
+    id: "roles",
+    title: "Roles",
     render: (mod) => {
       const tab = shownTab(mod);
-      const { modeTab } = mod.state.memory;
-      const tabs = [...modeTab === null ? [] : [{ key: "mode", label: modeTab.title }], { key: "settings", label: "Settings" }];
+      const { roleTab } = mod.state.memory;
+      const tabs = [...roleTab === null ? [] : [{ key: "role", label: roleTab.title }], { key: "settings", label: "Settings" }];
       return /* @__PURE__ */ h(Tabs, {
         tabs,
         selected: tab,
         onSelect: (key) => void (mod.state.session.tab = key)
-      }, tab === "mode" && modeTab !== null ? /* @__PURE__ */ h(Markdown, {
-        text: modeTab.markdown.slice(0, 1e4)
+      }, tab === "role" && roleTab !== null ? /* @__PURE__ */ h(Markdown, {
+        text: roleTab.markdown.slice(0, 1e4)
       }) : /* @__PURE__ */ h(SettingsTab, {
         mod,
         enter,
-        defaultMode: defaultMode()
+        defaultRole: defaultRole()
       }));
     }
   };
 }
 function shownTab(mod) {
-  return mod.state.memory.modeTab === null ? "settings" : mod.state.session.tab;
+  return mod.state.memory.roleTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/widgets/mode.tsx
-function modeWidget(cycle) {
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/widgets/role.tsx
+function roleWidget(cycle) {
   return {
-    id: "mode",
-    title: "Mode",
+    id: "role",
+    title: "Role",
     areas: [BelowPrompt, AbovePrompt],
     render: (mod) => {
-      const { main } = mod.state.session.modes;
+      const { main } = mod.state.session.roles;
       if (main === undefined)
         return;
-      const color = modeOf(mod.state, undefined)?.color;
+      const color = roleOf(mod.state, undefined)?.color;
       return /* @__PURE__ */ h(Button, {
-        key: "mode",
+        key: "role",
         plain: true,
-        label: `mode: ${main}`,
+        label: `role: ${main}`,
         onPress: cycle
       }, /* @__PURE__ */ h(Text, {
         dimColor: true
-      }, "mode"), " ", color === undefined ? /* @__PURE__ */ h(Badge, null, main) : /* @__PURE__ */ h(Badge, {
+      }, "role"), " ", color === undefined ? /* @__PURE__ */ h(Badge, null, main) : /* @__PURE__ */ h(Badge, {
         color
       }, main));
     }
   };
 }
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/src/mod.tsx
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -9497,106 +9497,106 @@ function filesOf(name, input, cwd) {
   const { reads, writes } = parseShell(input["command"]);
   return { read: reads.map((file) => resolve8(cwd, file)), changed: writes.map((file) => resolve8(cwd, file)) };
 }
-function listOfModes(state) {
-  const defined = state.memory.definitions?.modes ?? [];
+function listOfRoles(state) {
+  const defined = state.memory.definitions?.roles ?? [];
   const problems = [...state.memory.failure === "" ? [] : [`- ${state.memory.failure}`], ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)];
   const problemLines = problems.length === 0 ? [] : ["", "Problems:", ...problems];
   if (defined.length === 0)
-    return ["No modes are defined. A mode is a Markdown file in ~/.claude/cmods/modes/ or a project's .claude/cmods/modes/.", ...problemLines].join(`
+    return ["No roles are defined. A role is a Markdown file in ~/.claude/cmods/roles/ or a project's .claude/cmods/roles/.", ...problemLines].join(`
 `);
-  const { main, agents } = state.session.modes;
-  const lines = defined.flatMap((mode) => [
-    `- ${mode.name}${mode.description === "" ? "" : `: ${mode.description}`}${mode.name === main ? " (the session is in it)" : ""}`,
-    ...factsOf(mode).map((fact) => `  ${fact}`)
+  const { main, agents } = state.session.roles;
+  const lines = defined.flatMap((role) => [
+    `- ${role.name}${role.description === "" ? "" : `: ${role.description}`}${role.name === main ? " (the session is in it)" : ""}`,
+    ...factsOf(role).map((fact) => `  ${fact}`)
   ]);
-  const subagents = Object.entries(agents).map(([agent, mode]) => `- ${agent} is in ${mode}`);
+  const subagents = Object.entries(agents).map(([agent, role]) => `- ${agent} is in ${role}`);
   return [
-    `The modes, in order. The session is ${main === undefined ? "in no mode" : `in ${main}`}.`,
+    `The roles, in order. The session is ${main === undefined ? "in no role" : `in ${main}`}.`,
     ...lines,
     ...subagents.length === 0 ? [] : ["", "Subagents:", ...subagents],
     ...problemLines
   ].join(`
 `);
 }
-function modesViewOf(state, defaultMode) {
+function rolesViewOf(state, defaultRole) {
   const definitions = state.memory.definitions;
-  const names = (definitions?.modes ?? []).map(({ name }) => name);
+  const names = (definitions?.roles ?? []).map(({ name }) => name);
   return {
-    modes: (definitions?.modes ?? []).map((mode) => ({ name: mode.name, description: mode.description, ...mode.color === undefined ? {} : { color: mode.color }, order: mode.order, facts: factsOf(mode) })),
-    hooks: (definitions?.hooks ?? []).map(({ name, events, modes: names }) => ({ name, events: [...events], modes: [...names] })),
-    problems: [...state.memory.failure === "" ? [] : [{ source: "modes", message: state.memory.failure }], ...(definitions?.problems ?? []).map(({ source, message }) => ({ source, message }))],
+    roles: (definitions?.roles ?? []).map((role) => ({ name: role.name, description: role.description, ...role.color === undefined ? {} : { color: role.color }, order: role.order, facts: factsOf(role) })),
+    hooks: (definitions?.hooks ?? []).map(({ name, events, roles: names }) => ({ name, events: [...events], roles: [...names] })),
+    problems: [...state.memory.failure === "" ? [] : [{ source: "roles", message: state.memory.failure }], ...(definitions?.problems ?? []).map(({ source, message }) => ({ source, message }))],
     folders: [...definitions?.folders ?? []],
-    defaultMode: names.includes(defaultMode) ? defaultMode : names[0] ?? ""
+    defaultRole: names.includes(defaultRole) ? defaultRole : names[0] ?? ""
   };
 }
-var modes = defineMod({
-  name: "modes",
+var roles = defineMod({
+  name: "roles",
   state: initialState,
   options: {
-    defaultMode: option.text({ title: "Starting mode", description: "The mode a new session starts in. Leave it empty to start in the first mode.", default: "" })
+    defaultRole: option.text({ title: "Starting role", description: "The role a new session starts in. Leave it empty to start in the first role.", default: "" })
   },
   hotkeys: {
-    cycle: { title: "Switch to the next mode", default: "shift+tab" }
+    cycle: { title: "Switch to the next role", default: "shift+tab" }
   },
   async setup(mod) {
     const stepsAside = await mods.isLoaded("cmod-claude-code");
-    const defaultMode = () => mod.options.defaultMode;
+    const defaultRole = () => mod.options.defaultRole;
     const link = connect(mod);
-    const commands = mod.use(modeCommands());
-    mod.use(permissions(modeRules));
-    mod.use(modeOffers());
-    mod.use(modeTransitions());
-    mod.use(ruleModes());
-    mod.use(prompt({ name: "Mode", prompt: (_input, current) => {
-      const mode = modeOf(current.state, undefined);
-      return mode === undefined ? undefined : rulesOf(mode);
+    const commands = mod.use(roleCommands());
+    mod.use(permissions(roleRules));
+    mod.use(roleOffers());
+    mod.use(roleTransitions());
+    mod.use(ruleRoles());
+    mod.use(prompt({ name: "Role", prompt: (_input, current) => {
+      const role = roleOf(current.state, undefined);
+      return role === undefined ? undefined : rulesOf(role);
     } }));
-    const enter = (mode, cause) => {
+    const enter = (role, cause) => {
       try {
-        enterMode(mod, mode, undefined, cause);
+        enterRole(mod, role, undefined, cause);
         return;
       } catch (error) {
         return messageOf(error);
       }
     };
     const cycle = (by) => {
-      const mode = nextMode(mod.state.memory.definitions, mod.state.session.modes.main);
-      if (mode === undefined)
-        return "No modes yet. Add a mode file to ~/.claude/cmods/modes/, such as review.md.";
-      return enter(mode, { kind: "command", name: by });
+      const role = nextRole(mod.state.memory.definitions, mod.state.session.roles.main);
+      if (role === undefined)
+        return "No roles yet. Add a role file to ~/.claude/cmods/roles/, such as review.md.";
+      return enter(role, { kind: "command", name: by });
     };
-    const toastFailure = (mode, failure) => void (failure === undefined || mod.toast.error(`Modes could not enter ${mode}`, { description: failure }));
-    const enterFromPanel = (mode) => enter(mode, { kind: "command", name: "panel" });
+    const toastFailure = (role, failure) => void (failure === undefined || mod.toast.error(`Roles could not enter ${role}`, { description: failure }));
+    const enterFromPanel = (role) => enter(role, { kind: "command", name: "panel" });
     const cycleFromBand = () => cycle("band");
     let view;
     if (!stepsAside) {
-      view = mod.views.add(modesView((mode) => toastFailure(mode, enterFromPanel(mode)), defaultMode));
-      mod.widgets.add(modeWidget(() => toastFailure("the next mode", cycleFromBand())));
+      view = mod.views.add(rolesView((role) => toastFailure(role, enterFromPanel(role)), defaultRole));
+      mod.widgets.add(roleWidget(() => toastFailure("the next role", cycleFromBand())));
     }
-    mod.hotkeys.cycle.onPress(() => toastFailure("the next mode", cycle("hotkey")));
+    mod.hotkeys.cycle.onPress(() => toastFailure("the next role", cycle("hotkey")));
     mod.use(slashCommand({
-      name: "mode",
-      description: "Switch to the next mode, or to the mode you name",
-      argumentHint: "[mode]",
+      name: "role",
+      description: "Switch to the next role, or to the role you name",
+      argumentHint: "[role]",
       immediate: true,
       reply: ({ args }) => {
         const named = args.trim();
-        const failure = named === "" ? cycle("mode") : enter(named, { kind: "command", name: "mode" });
-        return failure === undefined ? undefined : `/mode failed: ${failure}`;
+        const failure = named === "" ? cycle("role") : enter(named, { kind: "command", name: "role" });
+        return failure === undefined ? undefined : `/role failed: ${failure}`;
       }
     }));
     mod.use(tool({
-      name: "list_modes",
-      description: "List Modes' modes in order, with what each refuses, asks about, and enters, the mode the session and each subagent is in, and each problem in the mode files and hook scripts.",
+      name: "list_roles",
+      description: "List Roles' roles in order, with what each refuses, asks about, and enters, the role the session and each subagent is in, and each problem in the role files and hook scripts.",
       isDeferred: true,
       execute: async () => {
         await refresh();
-        return listOfModes(mod.state);
+        return listOfRoles(mod.state);
       }
     }));
     mod.use(slashCommand({
-      name: "modes",
-      description: "Show or hide the Modes view: the modes, the hook scripts, and their problems",
+      name: "roles",
+      description: "Show or hide the Roles view: the roles, the hook scripts, and their problems",
       immediate: true,
       reply: () => view?.toggle({ focus: true })
     }));
@@ -9612,7 +9612,7 @@ var modes = defineMod({
         syncCommands();
         link.changed({ projectRoot: sessions.current.project });
       } catch (error) {
-        mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`;
+        mod.state.memory.failure = `Roles could not read the roles: ${messageOf(error)}`;
       }
     };
     let reading;
@@ -9634,14 +9634,14 @@ var modes = defineMod({
       if (mod.state.memory.definitions === null)
         await (reading ?? refresh());
     };
-    const enterAs = (mode, agentId, cause) => {
-      if (mode !== undefined)
-        enterMode(mod, mode, agentId, cause);
+    const enterAs = (role, agentId, cause) => {
+      if (role !== undefined)
+        enterRole(mod, role, agentId, cause);
     };
     const runHooks = async (name, place, fields, commandLines = []) => {
-      const mode = modeNameOf(mod.state, place.task);
+      const role = roleNameOf(mod.state, place.task);
       const hooks = mod.state.memory.definitions?.hooks ?? [];
-      if (!hooks.some(({ events, modes: names }) => events.includes(name) && (names.length === 0 || mode !== undefined && names.includes(mode))))
+      if (!hooks.some(({ events, roles: names }) => events.includes(name) && (names.length === 0 || role !== undefined && names.includes(role))))
         return [];
       const cwd = place.cwd ?? sessions.current.cwd;
       const input = {
@@ -9652,15 +9652,15 @@ var modes = defineMod({
         ...place.agentType === undefined ? {} : { agent_type: place.agentType },
         ...fields
       };
-      const effects = await link.hook(name, input, { session: { id: sessions.current.id, projectRoot: sessions.current.project, cwd }, mode, agentId: place.task, commands: commandLines });
+      const effects = await link.hook(name, input, { session: { id: sessions.current.id, projectRoot: sessions.current.project, cwd }, role, agentId: place.task, commands: commandLines });
       for (const effect of effects)
         if ("enter" in effect)
-          enterMode(mod, effect.enter, place.task, { kind: "hook", name: effect.hook });
+          enterRole(mod, effect.enter, place.task, { kind: "hook", name: effect.hook });
       return effects;
     };
     const toldRules = (agentId, always) => {
-      const mode = agentId === undefined ? undefined : rulesToTell(mod.state, agentId, always);
-      return mode === undefined ? [] : [{ context: rulesOf(mode) }];
+      const role = agentId === undefined ? undefined : rulesToTell(mod.state, agentId, always);
+      return role === undefined ? [] : [{ context: rulesOf(role) }];
     };
     const toolFields = (call, cwd) => ({
       tool_name: call.name,
@@ -9668,20 +9668,20 @@ var modes = defineMod({
       tool_use_id: call.callId ?? "",
       files: filesOf(call.name, call.input, cwd)
     });
-    const startMode = (agentType) => {
+    const startRole = (agentType) => {
       const definitions = mod.state.memory.definitions;
-      if (mod.state.session.modes.main !== undefined || definitions === null)
+      if (mod.state.session.roles.main !== undefined || definitions === null)
         return;
-      const fromAgent = agentType === undefined ? undefined : definitions.agentModes[agentType];
-      const names = definitions.modes.map(({ name }) => name);
-      const initial = fromAgent ?? (names.includes(defaultMode()) ? defaultMode() : names[0]);
+      const fromAgent = agentType === undefined ? undefined : definitions.agentRoles[agentType];
+      const names = definitions.roles.map(({ name }) => name);
+      const initial = fromAgent ?? (names.includes(defaultRole()) ? defaultRole() : names[0]);
       enterAs(initial, undefined, fromAgent === undefined || agentType === undefined ? { kind: "start" } : { kind: "agent", name: agentType });
     };
     let sessionStartNote = Promise.resolve(undefined);
     sessions.current.beforeSessionStart((start) => {
       sessionStartNote = (async () => {
         await definitionsRead();
-        startMode(start.agentType);
+        startRole(start.agentType);
         return answersOf(await runHooks("SessionStart", start, { source: start.source })).note;
       })().catch((error) => {
         mod.log(`The SessionStart hook scripts failed: ${messageOf(error)}`, { level: "error" });
@@ -9695,10 +9695,10 @@ var modes = defineMod({
       if (message.task === undefined) {
         await definitionsRead();
         const startNote = await sessionStartNote;
-        startMode(sessions.current.agentType);
+        startRole(sessions.current.agentType);
         const skill = /^\/([^\s]+)/.exec(message.text)?.[1];
         if (skill !== undefined)
-          enterAs(skillModeOf(mod.state, skill), undefined, { kind: "skill", name: skill });
+          enterAs(skillRoleOf(mod.state, skill), undefined, { kind: "skill", name: skill });
         const { refuse, note } = answersOf([...startNote === undefined ? [] : [{ context: startNote }], ...await runHooks("UserPromptSubmit", {}, { prompt: message.text })]);
         if (refuse !== undefined)
           return { refuse };
@@ -9710,7 +9710,7 @@ var modes = defineMod({
       startedTasks.add(message.task);
       const agentType = message.agentType;
       if (agentType !== undefined)
-        enterAs(mod.state.memory.definitions?.agentModes[agentType], message.task, { kind: "agent", name: agentType });
+        enterAs(mod.state.memory.definitions?.agentRoles[agentType], message.task, { kind: "agent", name: agentType });
       const { note } = answersOf([...await runHooks("SubagentStart", message, { agent_type: agentType }), ...toldRules(message.task, true)]);
       return note === undefined ? undefined : { note };
     });
@@ -9723,7 +9723,7 @@ var modes = defineMod({
     sessions.current.agents.beforeToolResult(async (result) => {
       const skill = result.name === "Skill" ? result.input["skill"] : undefined;
       if (typeof skill === "string")
-        enterAs(skillModeOf(mod.state, skill), result.task, { kind: "skill", name: skill });
+        enterAs(skillRoleOf(mod.state, skill), result.task, { kind: "skill", name: skill });
       const outcome = result.isError ? { error: typeof result.output === "string" ? result.output : JSON.stringify(result.output) } : { tool_response: result.output };
       const event = result.isError ? "PostToolUseFailure" : "PostToolUse";
       const effects = [...await runHooks(event, { task: result.task, cwd: result.cwd }, { ...toolFields(result, result.cwd), ...outcome }, commandsOf(result.name, result.input)), ...toldRules(result.task, false)];
@@ -9738,7 +9738,7 @@ var modes = defineMod({
         return refuse !== undefined ? { refuse } : note === undefined ? undefined : { note };
       }
       const { previous } = mod.state.session;
-      if (modeOf(mod.state, undefined)?.lasts === "turn" && previous !== null)
+      if (roleOf(mod.state, undefined)?.lasts === "turn" && previous !== null)
         enterAs(previous, undefined, { kind: "turn-end" });
       const { refuse, note } = answersOf(await runHooks("Stop", {}, { stop_hook_active: turn.isAfterRefusal === true, ...ending }));
       return refuse !== undefined ? { refuse } : note === undefined ? undefined : { note };
@@ -9749,33 +9749,33 @@ var modes = defineMod({
     });
     sessions.current.onNotification((notification) => runHooks("Notification", notification, { message: notification.text }));
     link.onChange(() => refresh());
-    onModeEntered(mod, () => link.changed({ session: sessions.current.id }));
+    onRoleEntered(mod, () => link.changed({ session: sessions.current.id }));
     link.answer({
-      modes: () => modesViewOf(mod.state, defaultMode()),
+      roles: () => rolesViewOf(mod.state, defaultRole()),
       current: () => {
-        const { modeTab } = mod.state.memory;
-        return { mode: mod.state.session.modes.main ?? null, tab: modeTab === null ? null : { title: modeTab.title, markdown: modeTab.markdown } };
+        const { roleTab } = mod.state.memory;
+        return { role: mod.state.session.roles.main ?? null, tab: roleTab === null ? null : { title: roleTab.title, markdown: roleTab.markdown } };
       },
       enter: enterFromPanel,
       cycle: cycleFromBand
     });
     refresh();
     return {
-      current: async ({ agentId }) => ({ mode: modeNameOf(mod.state, agentId) ?? null }),
-      enter: async ({ mode, agentId, by }) => {
-        enterMode(mod, mode, agentId, { kind: "mod", name: by });
-        return { mode };
+      current: async ({ agentId }) => ({ role: roleNameOf(mod.state, agentId) ?? null }),
+      enter: async ({ role, agentId, by }) => {
+        enterRole(mod, role, agentId, { kind: "mod", name: by });
+        return { role };
       },
-      modes: async () => ({ modes: (mod.state.memory.definitions?.modes ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
-      entries: async () => ({ entries: mod.state.session.entries.map(({ mode, agentId, cause, at }) => ({ mode, cause: causeText(cause), at, ...agentId === undefined ? {} : { agentId } })) }),
+      roles: async () => ({ roles: (mod.state.memory.definitions?.roles ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
+      entries: async () => ({ entries: mod.state.session.entries.map(({ role, agentId, cause, at }) => ({ role, cause: causeText(cause), at, ...agentId === undefined ? {} : { agentId } })) }),
       showTab: async ({ title, markdown }) => {
-        mod.state.memory.modeTab = { title, markdown };
-        mod.state.session.tab = "mode";
+        mod.state.memory.roleTab = { title, markdown };
+        mod.state.session.tab = "role";
         link.changed({ session: sessions.current.id });
         return {};
       },
       hideTab: async () => {
-        mod.state.memory.modeTab = null;
+        mod.state.memory.roleTab = null;
         link.changed({ session: sessions.current.id });
         return {};
       }
@@ -9783,9 +9783,9 @@ var modes = defineMod({
   }
 });
 
-// ../../../../private/var/folders/t0/0bwlr70s62g8frgryzv4p4fr0000gn/T/cmod-publish-modes-BCj4C6/release/hooks/register.ts
+// ../../../../../private/var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/cmod-publish-roles-9SecpS/release/hooks/register.ts
 function register(addHook, options) {
-  registerMod(addHook, modes, options);
+  registerMod(addHook, roles, options);
   registerPermissionCheck(addHook);
 }
 export {

@@ -1,13 +1,13 @@
 {
-  "name": "modes",
+  "name": "roles",
   "private": true,
   "type": "module",
   "cmod": {
-    "program": "claude-modes",
+    "program": "claude-roles",
     "approve": true,
     "hotkeys": {
       "cycle": {
-        "title": "Switch to the next mode",
+        "title": "Switch to the next role",
         "default": "shift+tab"
       }
     }

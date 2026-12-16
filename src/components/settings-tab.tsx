@@ -1,32 +1,32 @@
 import type { Mod } from '../../node_modules/@cmodjs/core/mod.js'
 import { Box, Button, Text } from '../../node_modules/@cmodjs/core/ui/elements.js'
-import { factsOf } from '../jobs/mode-gates.js'
-import type { ModeSpec } from '../protocol.js'
-import type { ModesState } from '../state.js'
+import { factsOf } from '../jobs/role-gates.js'
+import type { RoleSpec } from '../protocol.js'
+import type { RolesState } from '../state.js'
 
-export function SettingsTab({ mod, enter, defaultMode }: { readonly mod: Mod<ModesState>; readonly enter: (mode: string) => void; readonly defaultMode: string }): JSX.Element {
+export function SettingsTab({ mod, enter, defaultRole }: { readonly mod: Mod<RolesState>; readonly enter: (role: string) => void; readonly defaultRole: string }): JSX.Element {
   const { definitions, failure } = mod.state.memory
-  const { modes } = mod.state.session
-  if (definitions === null) return <Text dimColor>{failure === '' ? 'Loading the modes…' : failure}</Text>
+  const { roles } = mod.state.session
+  if (definitions === null) return <Text dimColor>{failure === '' ? 'Loading the roles…' : failure}</Text>
 
   return (
     <Box flexDirection="column" gap={1}>
       <Box flexDirection="column">
-        <Text bold>Modes</Text>
-        {definitions.modes.length === 0 ? <Text dimColor>No modes yet. Add a Markdown file to one of the folders below, such as review.md.</Text> : null}
-        {definitions.modes.map((mode) => (
-          <ModeLine mode={mode} isCurrent={mode.name === modes.main} enter={enter} />
+        <Text bold>Roles</Text>
+        {definitions.roles.length === 0 ? <Text dimColor>No roles yet. Add a Markdown file to one of the folders below, such as review.md.</Text> : null}
+        {definitions.roles.map((role) => (
+          <RoleLine role={role} isCurrent={role.name === roles.main} enter={enter} />
         ))}
       </Box>
       <Box flexDirection="column">
-        <Text>{`New sessions start in ${defaultMode === '' ? 'the first mode' : defaultMode}.`}</Text>
-        <Text dimColor wrap="wrap">Change it under modes in /config, or for a project in .claude/cmods/modes/options.json.</Text>
+        <Text>{`New sessions start in ${defaultRole === '' ? 'the first role' : defaultRole}.`}</Text>
+        <Text dimColor wrap="wrap">Change it under roles in /config, or for a project in .claude/cmods/roles/options.json.</Text>
       </Box>
       <Box flexDirection="column">
         <Text bold>Hook scripts</Text>
         {definitions.hooks.length === 0 ? <Text dimColor>None. Add a .ts file to hooks/ in one of the folders below.</Text> : null}
         {definitions.hooks.map((hook) => (
-          <Text wrap="truncate-end">{`${hook.name}  on ${hook.events.join(', ')}${hook.modes.length === 0 ? '' : `  in ${hook.modes.join(', ')}`}`}</Text>
+          <Text wrap="truncate-end">{`${hook.name}  on ${hook.events.join(', ')}${hook.roles.length === 0 ? '' : `  in ${hook.roles.join(', ')}`}`}</Text>
         ))}
       </Box>
       {definitions.problems.length === 0 ? (
@@ -50,15 +50,15 @@ export function SettingsTab({ mod, enter, defaultMode }: { readonly mod: Mod<Mod
   )
 }
 
-function ModeLine({ mode, isCurrent, enter }: { readonly mode: ModeSpec; readonly isCurrent: boolean; readonly enter: (mode: string) => void }): JSX.Element {
-  const facts = factsOf(mode)
+function RoleLine({ role, isCurrent, enter }: { readonly role: RoleSpec; readonly isCurrent: boolean; readonly enter: (role: string) => void }): JSX.Element {
+  const facts = factsOf(role)
   return (
     <Box flexDirection="column">
       <Box gap={1}>
-        <Button key={`enter:${mode.name}`} variant={isCurrent ? 'primary' : 'secondary'} label={mode.name} onPress={() => enter(mode.name)}>
-          <Text {...(mode.color === undefined ? {} : { color: mode.color })}>{mode.name}</Text>
+        <Button key={`enter:${role.name}`} variant={isCurrent ? 'primary' : 'secondary'} label={role.name} onPress={() => enter(role.name)}>
+          <Text {...(role.color === undefined ? {} : { color: role.color })}>{role.name}</Text>
         </Button>
-        <Text dimColor wrap="truncate-end">{mode.description}</Text>
+        <Text dimColor wrap="truncate-end">{role.description}</Text>
       </Box>
       {facts.map((fact) => (
         <Text dimColor>{`    ${fact}`}</Text>

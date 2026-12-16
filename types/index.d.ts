@@ -1,35 +1,35 @@
-export type ModesEntry = {
-  readonly mode: string
+export type RolesEntry = {
+  readonly role: string
   readonly agentId?: string
   readonly cause: string
   readonly at: number
 }
 
-export type ModesSummary = {
+export type RolesSummary = {
   readonly name: string
   readonly description: string
   readonly order: number
 }
 
-export type Modes = {
-  current(input: { readonly agentId?: string }): Promise<{ readonly mode: string | null }>
-  enter(input: { readonly mode: string; readonly agentId?: string; readonly by: string }): Promise<{ readonly mode: string }>
-  modes(input: Record<string, never>): Promise<{ readonly modes: readonly ModesSummary[] }>
-  entries(input: Record<string, never>): Promise<{ readonly entries: readonly ModesEntry[] }>
+export type Roles = {
+  current(input: { readonly agentId?: string }): Promise<{ readonly role: string | null }>
+  enter(input: { readonly role: string; readonly agentId?: string; readonly by: string }): Promise<{ readonly role: string }>
+  roles(input: Record<string, never>): Promise<{ readonly roles: readonly RolesSummary[] }>
+  entries(input: Record<string, never>): Promise<{ readonly entries: readonly RolesEntry[] }>
   showTab(input: { readonly title: string; readonly markdown: string }): Promise<Record<string, never>>
   hideTab(input: Record<string, never>): Promise<Record<string, never>>
 }
 
-export type ModesView = {
-  readonly modes: readonly { readonly name: string; readonly description: string; readonly color?: string; readonly order: number; readonly facts: readonly string[] }[]
-  readonly hooks: readonly { readonly name: string; readonly events: readonly string[]; readonly modes: readonly string[] }[]
+export type RolesView = {
+  readonly roles: readonly { readonly name: string; readonly description: string; readonly color?: string; readonly order: number; readonly facts: readonly string[] }[]
+  readonly hooks: readonly { readonly name: string; readonly events: readonly string[]; readonly roles: readonly string[] }[]
   readonly problems: readonly { readonly source: string; readonly message: string }[]
   readonly folders: readonly string[]
-  readonly defaultMode: string
+  readonly defaultRole: string
 }
 
-export type ModesSession = {
-  readonly mode: string | null
+export type RolesSession = {
+  readonly role: string | null
   readonly tab: { readonly title: string; readonly markdown: string } | null
 }
 
@@ -39,14 +39,14 @@ export type RulebookCheck = { readonly path: string; readonly session: string; r
 
 declare module 'claude-code' {
   interface CmodDependencies {
-    modes: Modes
+    roles: Roles
   }
   interface CmodInterfaces {
-    'modes/Modes': {
+    'roles/Roles': {
       methods: {
-        modes(projectRoot: string): ModesView
-        current(session: string): ModesSession
-        enter(session: string, mode: string): void
+        roles(projectRoot: string): RolesView
+        current(session: string): RolesSession
+        enter(session: string, role: string): void
         cycle(session: string): void
       }
       events: { Change: { readonly session?: string; readonly projectRoot?: string } }
