@@ -53,6 +53,6 @@ An app that draws Modes outside one session's mod, such as cmod-claude-code in C
 | `enter(session, mode)` | enters the mode, as a press in the Modes view does |
 | `cycle(session)` | enters the next mode, as a press on the mode pill does |
 
-`Change { session }` is told when a session's mode or tab changes, and `Change { projectRoot }` when Modes reads a project's mode files again. Each method answers from the mod in a running session, so a session that does not run Modes, or a project no running session is in, rejects with the reason.
+`Change { session, projectRoot }` is told once a session's Modes starts answering, so an app that called too early calls again then. `Change { session }` is told when a session's mode or tab changes, and `Change { projectRoot }` when Modes reads a project's mode files again. Each method answers from the mod in a running session, so a session that does not run Modes, or a project no running session is in, rejects with the reason.
 
 While cmod-claude-code runs in a session, Modes adds no Mode widget and no Modes view there, so turning cmod-claude-code on or off in /plugin swaps between the two. `/mode`, `/modes`, and shift+tab stay in Modes.

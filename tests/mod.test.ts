@@ -442,8 +442,9 @@ test('another app reads the modes and the mode of a session through modes/Modes,
   await expect(modesApi.current('another-session')).rejects.toThrow('Session another-session does not run Modes now.')
 })
 
-test('modes/Modes tells a change for each mode entry, each tab, and each read of the mode files', async () => {
+test('modes/Modes tells a change once a session answers, and for each mode entry, each tab, and each read of the mode files', async () => {
   const { tested, project, changes, modesApi } = await started()
+  expect(changes).toContainEqual({ session: 'test-session', projectRoot: project })
   changes.length = 0
 
   await tested.type('/mode')
