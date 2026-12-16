@@ -1,109 +1,113 @@
-# Modes
+# Roles
 
-[![CI](https://github.com/heyJordanParker/claude-modes/actions/workflows/ci.yml/badge.svg)](https://github.com/heyJordanParker/claude-modes/actions/workflows/ci.yml)
+[![CI](https://github.com/heyJordanParker/claude-roles/actions/workflows/ci.yml/badge.svg)](https://github.com/heyJordanParker/claude-roles/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Modes for Claude Code that you define in plain files. A mode says what Claude may do, what it reads while the mode lasts, and how the session moves to the next one. You switch modes with one key, and the Modes view lists every mode and hook script.
+Roles for Claude Code that you define in plain files. A role says what Claude may do, what it reads while the role lasts, and how the session moves to the next one. You switch roles with one key, and the Roles view lists every role and hook script.
 
 ```text
 ❯ plan the login page
-mode: propose                                     ← the Mode widget below the prompt; a press moves on
+role  architect                                   ← the Role widget below the prompt; a press moves on
 ```
 
-- **Modes are Markdown files.** The frontmatter names what the mode refuses or asks about. The body is the rules Claude reads when the mode starts.
-- **Hooks are TypeScript files.** A script imports `defineHook` from `claude-modes` and answers Claude Code's events. No plugin, no build, no restart.
-- **Agents and Skills enter modes.** `modes.mode: build` in a Skill's `metadata` enters build when the Skill loads.
-- **A save applies to the next event.** Modes notices the change on the next prompt or tool call.
-- **rulebook rules belong to modes.** A rule with `metadata: { mode: 'propose' }` runs only for an agent in propose mode.
+- **Roles are Markdown files.** The frontmatter names what the role refuses or asks about. The body is the rules Claude reads when the role starts.
+- **Hooks are TypeScript files.** A script imports `defineHook` from `claude-roles` and answers Claude Code's events. No plugin, no build, no restart.
+- **Agents and Skills enter roles.** `roles.role: reviewer` in a Skill's `metadata` enters the reviewer role when the Skill loads.
+- **A save applies to the next event.** Roles notices the change on the next prompt or tool call.
+- **rulebook rules belong to roles.** A rule with `metadata: { role: 'architect' }` runs only for an agent in the architect role.
 
-Modes is a [Claude Mod Manager](https://github.com/heyJordanParker/cmod) mod. The plugin is named `modes`.
+Roles is a [Claude Mod Manager](https://github.com/heyJordanParker/cmod) mod. The plugin is named `roles`.
 
 ## Install
 
-In Claude Code, add the Modes marketplace and install the plugin:
+In Claude Code, add the Roles marketplace and install the plugin:
 
 ```text
-/plugin marketplace add heyJordanParker/claude-modes
-/plugin install modes@modes
+/plugin marketplace add heyJordanParker/claude-roles
+/plugin install roles@roles
 ```
 
-Claude Code installs the cmod plugin with it, and Modes opens its installer, which lists what it asks for. Or, in a terminal:
+Claude Code installs the cmod plugin with it, and Roles opens its installer, which lists what it asks for. Or, in a terminal:
 
 ```sh
 npm i -g @cmodjs/cli
-cmod install heyJordanParker/claude-modes
+cmod install heyJordanParker/claude-roles
 ```
 
-Type `/modes` to open the Modes view.
+Type `/roles` to open the Roles view.
 
-### What Modes asks for
+### What Roles asks for
 
-The installer asks you to accept each of these, and `/mods modes` turns each one off again:
+The installer asks you to accept each of these, and `/mods roles` turns each one off again:
 
 | Permission | Why |
 | --- | --- |
-| Run claude-modes on your computer | The program that runs your hook scripts. cmod downloads it from this repository's release, and runs one copy for every session, which opens no port. |
-| Add text Claude reads and start turns | A mode's rules reach Claude, and your hook scripts can add context. |
-| Approve Claude's tool calls for you | An `ask` rule asks you before a call, and a hook script can answer `ask`. Modes never allows a call by itself. |
-| Bind shift+tab | shift+tab switches modes. It replaces shift+tab's built-in cycle of permission modes. A key you already bound stays yours, and you change the key in Settings, under modes, Hotkeys. |
+| Run claude-roles on your computer | The program that runs your hook scripts. cmod downloads it from this repository's release, and runs one copy for every session, which opens no port. |
+| Add text Claude reads and start turns | A role's rules reach Claude, and your hook scripts can add context. |
+| Approve Claude's tool calls for you | An `ask` rule asks you before a call, and a hook script can answer `ask`. Roles never allows a call by itself. |
+| Bind shift+tab | shift+tab switches roles. It replaces Claude Code's own shift+tab, which switches between normal, auto-accept, and plan. A key you already bound stays yours, and you change the key in Settings, under roles, Hotkeys. |
 
-## Define a mode
+## Define a role
 
-Each mode is one Markdown file in `~/.claude/cmods/modes/`, or in a project's `.claude/cmods/modes/` to share it with a team. The file name is the mode's name and its command.
+Each role is one Markdown file in `~/.claude/cmods/roles/`, or in a project's `.claude/cmods/roles/` to share it with a team. The file name is the role's name and its command.
 
-`~/.claude/cmods/modes/propose.md`:
+`~/.claude/cmods/roles/architect.md`:
 
 ```markdown
 ---
-description: plan before you build
+description: design the change before anyone builds it
 metadata:
-  modes:
+  roles:
     order: 1
+    color: blue
     deny:
-      - write: ["**", "!docs/plans/**"]
-        reason: Write the plan in docs/plans/.
+      - write: ["**", "!docs/**", "!/tmp/**"]
+        reason: The architect writes the design in docs/. The developer changes the code.
       - command: git commit
+        reason: The developer commits the change.
 ---
-You are proposing. You change no file outside docs/plans/ and make no commit.
+You are the architect. Read the code, research the change, and write the design in docs/.
 ```
 
-`~/.claude/cmods/modes/commit.md`:
+`~/.claude/cmods/roles/developer.md`:
 
 ```markdown
 ---
+description: build the approved change
 metadata:
-  modes:
-    order: 3
-    lasts: turn
-    after:
-      - command: git commit
-        enter: propose
+  roles:
+    order: 2
+    color: green
+    ask:
+      - command: git push
 ---
-Commit the work, then stop.
+You are the developer. Make the approved change, run the tests, and show that it works.
 ```
+
+[examples/](examples) holds these two and three more classic roles to copy: reviewer, project-manager, and orchestrator.
 
 | Key | What it does |
 | --- | --- |
-| `order` | The mode's place in the cycle. Lower comes first. |
-| `description` | One line, shown in the Modes view and in `/<mode>`'s help. |
-| `color` | The color of the mode's name in the Mode widget and the Modes view: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`, as an Agent's color. |
-| `deny` | Calls the mode refuses. Each rule names one target, and may add a `reason`. |
+| `order` | The role's place in the cycle. Lower comes first. |
+| `description` | One line, shown in the Roles view and in `/<role>`'s help. |
+| `color` | The color of the role's name in the Role widget and the Roles view: `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`, as an Agent's color. |
+| `deny` | Calls the role refuses. Each rule names one target, and may add a `reason`. |
 | `ask` | Calls Claude Code asks you about first. Same rules as `deny`. |
-| `lasts: turn` | The mode ends when the turn ends, and the session returns to the mode before it. |
-| `after` | Rules that enter another mode once a matching call succeeds. |
+| `lasts: turn` | The role ends when the turn ends, and the session returns to the role before it. |
+| `after` | Rules that enter another role once a matching call succeeds. |
 
-A rule's target is one of `command`, `read`, `write`, `fetch`, `subagent`, `tool`, or `skill`, with the pattern rules of cmod's permissions. A `deny` rule that names a `tool`, a `subagent`, or a `skill` hides it from Claude as well as refusing it. A pattern that starts with `!` leaves calls out, as `"!docs/plans/**"` does. [docs/modes.md](docs/modes.md) has every rule.
+A rule's target is one of `command`, `read`, `write`, `fetch`, `subagent`, `tool`, or `skill`, with the pattern rules of cmod's permissions. A `deny` rule that names a `tool`, a `subagent`, or a `skill` hides it from Claude as well as refusing it. A pattern that starts with `!` leaves calls out, as `"!docs/plans/**"` does. [docs/roles.md](docs/roles.md) has every rule.
 
 ## Write a hook
 
-A hook is a TypeScript file in `~/.claude/cmods/modes/hooks/`, or a project's `.claude/cmods/modes/hooks/`.
+A hook is a TypeScript file in `~/.claude/cmods/roles/hooks/`, or a project's `.claude/cmods/roles/hooks/`.
 
 ```ts
-import { defineHook } from 'claude-modes'
+import { defineHook } from 'claude-roles'
 
 export default defineHook({
   on: 'PreToolUse',
-  mode: 'build',
+  role: 'developer',
   run: (_input, { commands }) =>
     commands.some(([program, verb]) => program === 'git' && verb === 'restore')
       ? { deny: 'Reverting throws away work. Fix forward instead.' }
@@ -111,73 +115,73 @@ export default defineHook({
 })
 ```
 
-`run` gets Claude Code's hook input and a context with the session, the current mode, and the Bash commands of a tool call. It answers one effect: `deny`, `ask`, `context`, `block`, or `enter`. Modes writes `claude-modes.d.ts` and a `tsconfig.json` beside your scripts, so your editor checks them. [docs/hooks.md](docs/hooks.md) lists each event and the effects it takes.
+`run` gets Claude Code's hook input and a context with the session, the current role, and the Bash commands of a tool call. It answers one effect: `deny`, `ask`, `context`, `block`, or `enter`. Roles writes `claude-roles.d.ts` and a `tsconfig.json` beside your scripts, so your editor checks them. [docs/hooks.md](docs/hooks.md) lists each event and the effects it takes.
 
-## Enter a mode from an Agent or a Skill
+## Enter a role from an Agent or a Skill
 
 ```yaml
 ---
-name: ship
+name: review
 metadata:
-  modes.mode: commit
+  roles.role: reviewer
 ---
 ```
 
-A Skill enters its mode when it loads. An Agent sets the mode its session, or its subagent, starts in. The key sits under `metadata` with Modes' name in front, cmod's convention for a mod's own keys, so a Skill still uploads to claude.ai and the Skills API, which refuse unknown top-level keys.
+A Skill enters its role when it loads. An Agent sets the role its session, or its subagent, starts in. The key sits under `metadata` with Roles' name in front, cmod's convention for a mod's own keys, so a Skill still uploads to claude.ai and the Skills API, which refuse unknown top-level keys.
 
-## Switch modes
+## Switch roles
 
-- `/mode` moves to the next mode, and `/mode <name>` enters one.
-- `/<name>` enters that mode. Each mode file adds its command.
-- shift+tab moves to the next mode.
-- A press on `mode: <name>` below the prompt moves to the next mode.
+- `/role` moves to the next role, and `/role <name>` enters one.
+- `/<name>` enters that role. Each role file adds its command.
+- shift+tab moves to the next role.
+- A press on `role <name>` below the prompt moves to the next role.
 
-Claude lists the modes with the `list_modes` tool: each mode in order, what it refuses, asks about, and enters, and the mode the session and each subagent is in.
+Claude lists the roles with the `list_roles` tool: each role in order, what it refuses, asks about, and enters, and the role the session and each subagent is in.
 
-## The Modes view
+## The Roles view
 
-`/modes` opens the Modes view in the Sidebar beside the conversation. It lists each mode with what it refuses and how it ends, the hook scripts, every problem in your files, and the mode new sessions start in. A mod built on Modes can add a first tab of its own.
+`/roles` opens the Roles view in the Sidebar beside the conversation. It lists each role with what it refuses and how it ends, the hook scripts, every problem in your files, and the role new sessions start in. A mod built on Roles can add a first tab of its own.
 
-## rulebook rules in a mode
+## rulebook rules in a role
 
-A [rulebook](https://github.com/heyJordanParker/rulebook) rule that names a mode in its `metadata` runs only for an agent in that mode, the main agent or a subagent. rulebook runs every check, and Modes answers each one with the rules to turn off:
+A [rulebook](https://github.com/heyJordanParker/rulebook) rule that names a role in its `metadata` runs only for an agent in that role, the main agent or a subagent. rulebook runs every check, and Roles answers each one with the rules to turn off:
 
 ```ts
 export default defineRule({
-  description: "Don't change code while proposing.",
-  metadata: { mode: 'propose' },
-  files: ['**', '!docs/plans/**'],
+  description: "Don't change code while designing.",
+  metadata: { role: 'architect' },
+  files: ['**', '!docs/**'],
   create(context) {
     return { Document(node) { context.report({ node }) } }
   },
 })
 ```
 
-## Choose the starting mode
+## Choose the starting role
 
-New sessions start in the first mode, or in the mode an Agent names. To start somewhere else, set **Starting mode** under modes in `/config`. A team sets it for everyone in a project, in `.claude/cmods/modes/options.json`:
+New sessions start in the first role, or in the role an Agent names. To start somewhere else, set **Starting role** under roles in `/config`. A team sets it for everyone in a project, in `.claude/cmods/roles/options.json`:
 
 ```json
-{ "defaultMode": "propose" }
+{ "defaultRole": "architect" }
 ```
 
-## Build on Modes
+## Build on Roles
 
-A mod that draws its own UI for a mode lists `"dependencies": ["cmod", { "name": "modes", "version": "^1.0.0" }]` and calls Modes:
+A mod that draws its own UI for a role lists `"dependencies": ["cmod", { "name": "roles", "version": "^3.0.0" }]` and calls Roles:
 
 ```ts
-const { mode } = await mod.dependencies.modes.current({})
-await mod.dependencies.modes.showTab({ title: 'Review', markdown: '# Checklist\n- tests pass' })
+const { role } = await mod.dependencies.roles.current({})
+await mod.dependencies.roles.showTab({ title: 'Review', markdown: '# Checklist\n- tests pass' })
 ```
 
 [docs/api.md](docs/api.md) lists each method.
 
 ## Docs
 
-- [Modes](docs/modes.md): every key of a mode file
+- [Roles](docs/roles.md): every key of a role file
 - [Hooks](docs/hooks.md): events, inputs, effects, and the SDK
-- [The Modes view](docs/view.md): Settings and the mode tab
-- [The API](docs/api.md): calling Modes from another mod
+- [The Roles view](docs/view.md): Settings and the role tab
+- [The API](docs/api.md): calling Roles from another mod
 - [How it works](docs/architecture.md): the mod and the program
 
 ## License

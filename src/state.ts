@@ -1,31 +1,31 @@
-import type { Definitions, ModeEntry, ModeState } from './protocol.js'
+import type { Definitions, RoleEntry, RoleState } from './protocol.js'
 
-export type Tab = 'mode' | 'settings'
+export type Tab = 'role' | 'settings'
 
-export type ModesState = {
+export type RolesState = {
   memory: {
     definitions: Definitions | null
-    modeTab: { readonly title: string; readonly markdown: string } | null
+    roleTab: { readonly title: string; readonly markdown: string } | null
     failure: string
   }
   session: {
     tab: Tab
-    modes: ModeState
+    roles: RoleState
     previous: string | null
     told: Record<string, string>
-    entries: ModeEntry[]
+    entries: RoleEntry[]
   }
 }
 
-export const initialState: ModesState = {
+export const initialState: RolesState = {
   memory: {
     definitions: null,
-    modeTab: null,
+    roleTab: null,
     failure: '',
   },
   session: {
     tab: 'settings',
-    modes: { main: undefined, agents: {} },
+    roles: { main: undefined, agents: {} },
     previous: null,
     told: {},
     entries: [],

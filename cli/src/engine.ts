@@ -1,4 +1,4 @@
-import type { Effect as ScriptEffect, HookContext } from 'claude-modes'
+import type { Effect as ScriptEffect, HookContext } from 'claude-roles'
 import type { Effect, HookAnswer, HookRequest, HookScripts, Problem } from '../../src/protocol.ts'
 import type { Catalog } from './definitions/catalog.ts'
 import type { LoadedScript } from './definitions/scripts.ts'
@@ -32,13 +32,13 @@ export function createEngine(catalog: Catalog) {
   const revision = () => catalog.version + failureCount
 
   return {
-    async hook({ projectRoot, modes, event, input, context }: HookRequest): Promise<HookAnswer> {
+    async hook({ projectRoot, roles, event, input, context }: HookRequest): Promise<HookAnswer> {
       const loaded = await catalog.load(projectRoot)
       const allowed = effectsOf[event] ?? new Set<string>()
       const effects: Effect[] = []
       for (const script of loaded.scripts) {
         if (!script.events.includes(event as LoadedScript['events'][number])) continue
-        if (script.modes.length > 0 && (context.mode === undefined || !script.modes.includes(context.mode))) continue
+        if (script.roles.length > 0 && (context.role === undefined || !script.roles.includes(context.role))) continue
         try {
           const effect = await runScript(script, input, context)
           if (effect === undefined) continue
@@ -48,8 +48,8 @@ export function createEngine(catalog: Catalog) {
             continue
           }
           if (!('enter' in effect)) effects.push(effect)
-          else if (modes.includes(effect.enter)) effects.push({ enter: effect.enter, hook: script.name })
-          else fail(projectRoot, script.source, `"${effect.enter}" is not a mode. Define it in a mode file first.`)
+          else if (roles.includes(effect.enter)) effects.push({ enter: effect.enter, hook: script.name })
+          else fail(projectRoot, script.source, `"${effect.enter}" is not a role. Define it in a role file first.`)
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
           fail(projectRoot, script.source, message)

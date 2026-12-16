@@ -1,4 +1,4 @@
-import { defineHook } from 'claude-modes'
+import { defineHook } from 'claude-roles'
 
 const reverts = [
   ['git', 'restore'],

@@ -15,7 +15,7 @@ export type Catalog = {
 }
 
 export function foldersOf(configHome: string, projectRoot: string): readonly string[] {
-  return [join(configHome, 'cmods', 'modes'), join(projectRoot, '.claude', 'cmods', 'modes')]
+  return [join(configHome, 'cmods', 'roles'), join(projectRoot, '.claude', 'cmods', 'roles')]
 }
 
 export function createCatalog(configHome: string): Catalog {
@@ -73,7 +73,7 @@ async function loadAll(folders: readonly string[], version: number): Promise<Loa
   return {
     hooks: {
       version,
-      hooks: [...scripts.values()].map(({ name, source, events, modes }) => ({ name, source, events, modes })),
+      hooks: [...scripts.values()].map(({ name, source, events, roles }) => ({ name, source, events, roles })),
       problems,
       folders,
     },

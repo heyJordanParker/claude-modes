@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 export function temporaryFolder(): string {
-  return realpathSync(mkdtempSync(join(tmpdir(), 'claude-modes-')))
+  return realpathSync(mkdtempSync(join(tmpdir(), 'claude-roles-')))
 }
 
 export function writeFiles(root: string, files: Readonly<Record<string, string>>): void {

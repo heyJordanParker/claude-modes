@@ -1,20 +1,20 @@
 {
-  "name": "claude-modes",
-  "version": "2.4.2",
-  "description": "The Modes program: it runs the hook scripts.",
+  "name": "claude-roles",
+  "version": "3.0.0",
+  "description": "The Roles program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/heyJordanParker/claude-modes.git",
+    "url": "git+https://github.com/heyJordanParker/claude-roles.git",
     "directory": "cli"
   },
   "bin": {
-    "claude-modes": "src/main.ts"
+    "claude-roles": "src/main.ts"
   },
   "scripts": {
-    "build": "bun build --compile --minify --target=bun-darwin-arm64 src/main.ts --outfile dist/claude-modes-darwin-arm64 && bun build --compile --minify --target=bun-darwin-x64 src/main.ts --outfile dist/claude-modes-darwin-x64 && bun build --compile --minify --target=bun-linux-x64 src/main.ts --outfile dist/claude-modes-linux-x64 && bun build --compile --minify --target=bun-linux-arm64 src/main.ts --outfile dist/claude-modes-linux-arm64",
+    "build": "bun build --compile --minify --target=bun-darwin-arm64 src/main.ts --outfile dist/claude-roles-darwin-arm64 && bun build --compile --minify --target=bun-darwin-x64 src/main.ts --outfile dist/claude-roles-darwin-x64 && bun build --compile --minify --target=bun-linux-x64 src/main.ts --outfile dist/claude-roles-linux-x64 && bun build --compile --minify --target=bun-linux-arm64 src/main.ts --outfile dist/claude-roles-linux-arm64",
     "check": "tsc --noEmit",
     "test": "bun test"
   },

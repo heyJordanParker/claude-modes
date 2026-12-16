@@ -51,7 +51,7 @@ jobs:
           bunx tsc --noEmit -p cli
           bun test --cwd cli
 
-      - name: Release Modes and the claude-modes program on GitHub
+      - name: Release Roles and the claude-roles program on GitHub
         if: steps.version.outputs.release != 'done'
         run: |
           git config user.name "github-actions[bot]"

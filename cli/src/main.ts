@@ -7,6 +7,6 @@ const [command] = process.argv.slice(2)
 if (command === 'serve') await serve()
 else if (command === '--version' || command === '-v') console.log(packageJson.version)
 else {
-  console.error(`claude-modes ${packageJson.version} runs the Modes hook scripts for every Claude Code session on this computer. The Modes mod starts it with: claude-modes serve`)
+  console.error(`claude-roles ${packageJson.version} runs the Roles hook scripts for every Claude Code session on this computer. The Roles mod starts it with: claude-roles serve`)
   process.exit(2)
 }

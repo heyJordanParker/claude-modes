@@ -1,63 +1,63 @@
 import type { AgentInfo, FileMatch, SkillInfo } from '../node_modules/@cmodjs/core/mod.js'
 import { basename } from '../node_modules/@cmodjs/core/path.js'
-import { modeColors, modeName, type Definitions, type Gate, type HookScripts, type ModeColor, type ModeSpec, type Patterns, type Problem, type Target, type Transition } from './protocol.js'
+import { roleColors, roleName, type Definitions, type Gate, type HookScripts, type RoleColor, type RoleSpec, type Patterns, type Problem, type Target, type Transition } from './protocol.js'
 
 const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool', 'skill'] as const
-const modeKeys = new Set(['order', 'color', 'deny', 'ask', 'lasts', 'after'])
+const roleKeys = new Set(['order', 'color', 'deny', 'ask', 'lasts', 'after'])
 
 export function definitionsOf(scripts: HookScripts, files: readonly FileMatch[], agents: readonly AgentInfo[], skills: readonly SkillInfo[]): Definitions {
   const problems: Problem[] = []
-  const found = new Map<string, ModeSpec>()
+  const found = new Map<string, RoleSpec>()
   for (const file of files) {
     try {
       if (file.error !== undefined) throw new Error(file.error)
-      const mode = readModeFile(file)
-      found.set(mode.name, mode)
+      const role = readRoleFile(file)
+      found.set(role.name, role)
     } catch (error) {
       problems.push({ source: file.path, message: error instanceof Error ? error.message : String(error) })
     }
   }
-  const modes = [...found.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name))
-  const names = modes.map(({ name }) => name).join(', ') || 'the modes you define'
-  for (const mode of modes) {
-    for (const transition of mode.after) if (!found.has(transition.enter)) problems.push({ source: mode.source, message: `after enters "${transition.enter}", which no mode file defines.` })
+  const roles = [...found.values()].sort((first, second) => first.order - second.order || first.name.localeCompare(second.name))
+  const names = roles.map(({ name }) => name).join(', ') || 'the roles you define'
+  for (const role of roles) {
+    for (const transition of role.after) if (!found.has(transition.enter)) problems.push({ source: role.source, message: `after enters "${transition.enter}", which no role file defines.` })
   }
   for (const hook of scripts.hooks) {
-    for (const name of hook.modes) if (!found.has(name)) problems.push({ source: hook.source, message: `mode names "${name}", which no mode file defines.` })
+    for (const name of hook.roles) if (!found.has(name)) problems.push({ source: hook.source, message: `role names "${name}", which no role file defines.` })
   }
 
-  const modesOf = (listed: readonly (AgentInfo | SkillInfo)[]) =>
+  const rolesOf = (listed: readonly (AgentInfo | SkillInfo)[]) =>
     Object.fromEntries(
       listed.flatMap((item) => {
-        const mode = item.metadata['mode']
-        if (mode === undefined) return []
-        if (typeof mode !== 'string' || !found.has(mode)) {
-          problems.push({ source: item.path ?? item.name, message: `metadata modes.mode: ${JSON.stringify(mode)} names no mode file. Use one of ${names}.` })
+        const role = item.metadata['role']
+        if (role === undefined) return []
+        if (typeof role !== 'string' || !found.has(role)) {
+          problems.push({ source: item.path ?? item.name, message: `metadata roles.role: ${JSON.stringify(role)} names no role file. Use one of ${names}.` })
           return []
         }
-        return [[item.name, mode] as const]
+        return [[item.name, role] as const]
       }),
     )
 
   return {
     ...scripts,
-    modes,
-    agentModes: modesOf(agents),
-    skillModes: modesOf(skills),
+    roles,
+    agentRoles: rolesOf(agents),
+    skillRoles: rolesOf(skills),
     problems: [...problems, ...scripts.problems],
   }
 }
 
-export function readModeFile(file: FileMatch): ModeSpec {
+export function readRoleFile(file: FileMatch): RoleSpec {
   const name = basename(file.path, '.md')
-  if (!modeName.test(name)) throw new Error(`"${name}" is not a mode name. Name the file with 1 to 64 letters, digits, "_", or "-", such as review.md.`)
+  if (!roleName.test(name)) throw new Error(`"${name}" is not a role name. Name the file with 1 to 64 letters, digits, "_", or "-", such as review.md.`)
   const data = file.metadata
-  for (const key of Object.keys(data)) if (!modeKeys.has(key)) throw new Error(`metadata modes.${key} is not a mode key. Use ${[...modeKeys].join(', ')}.`)
+  for (const key of Object.keys(data)) if (!roleKeys.has(key)) throw new Error(`metadata roles.${key} is not a role key. Use ${[...roleKeys].join(', ')}.`)
 
   const order = data['order']
   if (order !== undefined && typeof order !== 'number') throw new Error('order is not a number. Write a number, such as order: 1.')
   const color = data['color']
-  if (color !== undefined && !modeColors.includes(color as ModeColor)) throw new Error(`color is "${String(color)}". Use one of ${modeColors.join(', ')}, as an Agent's color.`)
+  if (color !== undefined && !roleColors.includes(color as RoleColor)) throw new Error(`color is "${String(color)}". Use one of ${roleColors.join(', ')}, as an Agent's color.`)
   const lasts = data['lasts']
   if (lasts !== undefined && lasts !== 'turn') throw new Error(`lasts is "${String(lasts)}". The one value is turn, or leave it out.`)
 
@@ -65,7 +65,7 @@ export function readModeFile(file: FileMatch): ModeSpec {
     name,
     order: order ?? Number.MAX_SAFE_INTEGER,
     description: file.description ?? '',
-    ...(color === undefined ? {} : { color: color as ModeColor }),
+    ...(color === undefined ? {} : { color: color as RoleColor }),
     rules: (file.body ?? '').trim(),
     deny: listOf(data['deny'], 'deny').map((rule, index) => gateOf(rule, `deny[${index}]`)),
     ask: listOf(data['ask'], 'ask').map((rule, index) => gateOf(rule, `ask[${index}]`)),
@@ -117,6 +117,6 @@ function transitionOf(rule: Record<string, unknown>, where: string): Transition 
     if (field !== key && field !== 'enter') throw new Error(`${where} has "${field}". A transition holds one target and enter.`)
   }
   const enter = rule['enter']
-  if (typeof enter !== 'string' || !modeName.test(enter)) throw new Error(`${where}.enter is not a mode name.`)
+  if (typeof enter !== 'string' || !roleName.test(enter)) throw new Error(`${where}.enter is not a role name.`)
   return { ...target, enter }
 }

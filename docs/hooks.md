@@ -3,8 +3,8 @@
 A hook is one TypeScript or JavaScript file that answers Claude Code's events. It needs no plugin, no package, and no build.
 
 ```text
-~/.claude/cmods/modes/hooks/<name>.ts          yours, in every project
-<project>/.claude/cmods/modes/hooks/<name>.ts  your team's
+~/.claude/cmods/roles/hooks/<name>.ts          yours, in every project
+<project>/.claude/cmods/roles/hooks/<name>.ts  your team's
 ```
 
 A project script replaces a personal script of the same name. `.ts`, `.mts`, `.js`, and `.mjs` files load.
@@ -12,11 +12,11 @@ A project script replaces a personal script of the same name. `.ts`, `.mts`, `.j
 ## defineHook
 
 ```ts
-import { defineHook } from 'claude-modes'
+import { defineHook } from 'claude-roles'
 
 export default defineHook({
   on: 'UserPromptSubmit',
-  mode: ['propose', 'review'],
+  role: ['propose', 'review'],
   run(input, context) {
     if (input.prompt.includes('deploy')) return { context: 'Deploys run from CI only.' }
   },
@@ -26,10 +26,10 @@ export default defineHook({
 | Field | Value |
 | --- | --- |
 | `on` | One event, or a list. |
-| `mode` | Optional. The script runs only while the agent that raised the event is in one of these modes. |
+| `role` | Optional. The script runs only while the agent that raised the event is in one of these roles. |
 | `run(input, context)` | Returns one effect, or nothing. It may be `async`. It has 5 seconds. |
 
-`claude-modes` is a module the Modes program supplies when it loads the script. Modes writes `claude-modes.d.ts` and, when none exists, a `tsconfig.json` into the `hooks/` folder, so your editor type-checks the script.
+`claude-roles` is a module the Roles program supplies when it loads the script. Roles writes `claude-roles.d.ts` and, when none exists, a `tsconfig.json` into the `hooks/` folder, so your editor type-checks the script.
 
 ## Events and effects
 
@@ -57,16 +57,16 @@ A session starts without waiting on its `SessionStart` scripts. They run as it s
 | `{ ask: 'reason' }` | Claude Code asks you before the call runs. |
 | `{ context: 'text' }` | Claude reads the text with the event. |
 | `{ block: 'reason' }` | The prompt is blocked, or Claude keeps working instead of stopping. |
-| `{ enter: 'mode' }` | The agent that raised the event enters the mode. |
+| `{ enter: 'role' }` | The agent that raised the event enters the role. |
 
-An effect the event does not take is dropped, and the Modes view lists it as a problem.
+An effect the event does not take is dropped, and the Roles view lists it as a problem.
 
 ## context
 
 ```ts
 type HookContext = {
   session: { id: string; projectRoot: string; cwd: string }
-  mode: string | undefined
+  role: string | undefined
   agentId: string | undefined
   commands: readonly (readonly string[])[]
 }
@@ -76,10 +76,10 @@ type HookContext = {
 
 ## When a script fails
 
-A script that throws, or runs past 5 seconds, is listed under Problems in the Modes view and by the `list_modes` tool. On `PreToolUse` its failure refuses the call with `The <name> hook failed, so it denies the call: <error>`. On every other event the event goes on.
+A script that throws, or runs past 5 seconds, is listed under Problems in the Roles view and by the `list_roles` tool. On `PreToolUse` its failure refuses the call with `The <name> hook failed, so it denies the call: <error>`. On every other event the event goes on.
 
 A script that does not load, such as one with no default export or an unknown event, is skipped and listed under Problems.
 
 ## Reloading
 
-Modes reads the mode files, hook scripts, Agents, and Skills again as soon as one changes. A saved change applies to the next event, with no restart.
+Roles reads the role files, hook scripts, Agents, and Skills again as soon as one changes. A saved change applies to the next event, with no restart.

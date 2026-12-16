@@ -1,23 +1,23 @@
 {
-  "name": "modes",
-  "displayName": "Modes",
-  "version": "2.4.2",
-  "description": "Define your own modes and hooks for Claude Code in Markdown and TypeScript files, and switch modes with one key.",
+  "name": "roles",
+  "displayName": "Roles",
+  "version": "3.0.0",
+  "description": "Define your own roles and hooks for Claude Code in Markdown and TypeScript files, and switch roles with one key.",
   "author": {
     "name": "Jordan Parker"
   },
-  "homepage": "https://github.com/heyJordanParker/claude-modes",
-  "repository": "https://github.com/heyJordanParker/claude-modes",
-  "supportUrl": "https://github.com/heyJordanParker/claude-modes/issues",
+  "homepage": "https://github.com/heyJordanParker/claude-roles",
+  "repository": "https://github.com/heyJordanParker/claude-roles",
+  "supportUrl": "https://github.com/heyJordanParker/claude-roles/issues",
   "license": "MIT",
-  "keywords": ["modes", "hooks", "permissions", "cmod"],
+  "keywords": ["roles", "hooks", "permissions", "cmod"],
   "dependencies": [{ "name": "cmod", "version": ">=20.13.0" }],
   "types": "./types/index.d.ts",
   "userConfig": {
-    "defaultMode": {
+    "defaultRole": {
       "type": "string",
-      "title": "Starting mode",
-      "description": "The mode a new session starts in. Leave it empty to start in the first mode.",
+      "title": "Starting role",
+      "description": "The role a new session starts in. Leave it empty to start in the first role.",
       "default": ""
     }
   }

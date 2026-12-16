@@ -18,15 +18,15 @@ export type Transition = Target & {
   readonly enter: string
 }
 
-export const modeColors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'] as const
+export const roleColors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'] as const
 
-export type ModeColor = (typeof modeColors)[number]
+export type RoleColor = (typeof roleColors)[number]
 
-export type ModeSpec = {
+export type RoleSpec = {
   readonly name: string
   readonly order: number
   readonly description: string
-  readonly color?: ModeColor
+  readonly color?: RoleColor
   readonly rules: string
   readonly deny: readonly Gate[]
   readonly ask: readonly Gate[]
@@ -39,7 +39,7 @@ export type HookScript = {
   readonly name: string
   readonly source: string
   readonly events: readonly string[]
-  readonly modes: readonly string[]
+  readonly roles: readonly string[]
 }
 
 export type Problem = {
@@ -47,7 +47,7 @@ export type Problem = {
   readonly message: string
 }
 
-export const modeName = /^[A-Za-z0-9_-]{1,64}$/
+export const roleName = /^[A-Za-z0-9_-]{1,64}$/
 
 export type HookScripts = {
   readonly version: number
@@ -57,12 +57,12 @@ export type HookScripts = {
 }
 
 export type Definitions = HookScripts & {
-  readonly modes: readonly ModeSpec[]
-  readonly agentModes: Readonly<Record<string, string>>
-  readonly skillModes: Readonly<Record<string, string>>
+  readonly roles: readonly RoleSpec[]
+  readonly agentRoles: Readonly<Record<string, string>>
+  readonly skillRoles: Readonly<Record<string, string>>
 }
 
-export type ModeState = {
+export type RoleState = {
   readonly main: string | undefined
   readonly agents: Readonly<Record<string, string>>
 }
@@ -77,8 +77,8 @@ export type EntryCause =
   | { readonly kind: 'hook'; readonly name: string }
   | { readonly kind: 'mod'; readonly name: string }
 
-export type ModeEntry = {
-  readonly mode: string
+export type RoleEntry = {
+  readonly role: string
   readonly agentId: string | undefined
   readonly cause: EntryCause
   readonly at: number
@@ -93,18 +93,18 @@ export type Effect =
 
 export type HookRequest = {
   readonly projectRoot: string
-  readonly modes: readonly string[]
+  readonly roles: readonly string[]
   readonly event: string
   readonly input: Readonly<Record<string, unknown>>
   readonly context: {
     readonly session: { readonly id: string; readonly projectRoot: string; readonly cwd: string }
-    readonly mode: string | undefined
+    readonly role: string | undefined
     readonly agentId: string | undefined
     readonly commands: readonly (readonly string[])[]
   }
 }
 
-export type ModesChange = {
+export type RolesChange = {
   readonly session?: string
   readonly projectRoot?: string
 }
@@ -116,22 +116,22 @@ export type HookAnswer = {
 
 declare module 'claude-code' {
   interface CmodInterfaces {
-    'modes/Program': {
+    'roles/Program': {
       methods: {
         hooks(projectRoot: string): HookScripts
         hook(request: HookRequest): HookAnswer
-        changed(change: ModesChange): void
+        changed(change: RolesChange): void
       }
       events: {
-        Modes: { readonly projectRoot: string }
+        Roles: { readonly projectRoot: string }
         Current: { readonly session: string }
-        Enter: { readonly session: string; readonly mode: string }
+        Enter: { readonly session: string; readonly role: string }
         Cycle: { readonly session: string }
       }
     }
   }
 }
 
-export function rulesOf(mode: ModeSpec): string {
-  return [`Mode: ${mode.name}${mode.description === '' ? '' : ` (${mode.description})`}`, mode.rules].filter((part) => part !== '').join('\n\n')
+export function rulesOf(role: RoleSpec): string {
+  return [`Role: ${role.name}${role.description === '' ? '' : ` (${role.description})`}`, role.rules].filter((part) => part !== '').join('\n\n')
 }

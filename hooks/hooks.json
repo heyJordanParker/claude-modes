@@ -1,4 +1,4 @@
 {
-  "description": "Modes hooks module",
+  "description": "Roles hooks module",
   "modules": ["./register.ts"]
 }

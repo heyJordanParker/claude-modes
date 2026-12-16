@@ -1,4 +1,4 @@
-declare module 'claude-modes' {
+declare module 'claude-roles' {
   export type HookEvent =
     | 'SessionStart'
     | 'SessionEnd'
@@ -50,14 +50,14 @@ declare module 'claude-modes' {
 
   export type HookContext = {
     readonly session: { readonly id: string; readonly projectRoot: string; readonly cwd: string }
-    readonly mode: string | undefined
+    readonly role: string | undefined
     readonly agentId: string | undefined
     readonly commands: readonly (readonly string[])[]
   }
 
   export type Hook<E extends HookEvent = HookEvent> = {
     readonly on: E | readonly E[]
-    readonly mode?: string | readonly string[]
+    readonly role?: string | readonly string[]
     run(input: HookInputs[E], context: HookContext): Effect | undefined | void | Promise<Effect | undefined | void>
   }
 

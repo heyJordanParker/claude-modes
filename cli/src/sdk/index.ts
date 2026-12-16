@@ -1,4 +1,4 @@
-import type { Hook, HookEvent } from 'claude-modes'
+import type { Hook, HookEvent } from 'claude-roles'
 
 export const hookEvents: readonly HookEvent[] = [
   'SessionStart',

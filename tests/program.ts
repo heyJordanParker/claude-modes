@@ -11,9 +11,9 @@ export function realProgram(configHome: string) {
     hooked,
     changes,
     provider: {
-      name: 'modes/Program',
-      mod: 'modes',
-      program: 'claude-modes',
+      name: 'roles/Program',
+      mod: 'roles',
+      program: 'claude-roles',
       methods: {
         hooks: (projectRoot: string) => engine.hooks(projectRoot),
         hook: (request: Parameters<typeof engine.hook>[0]) => {
@@ -26,11 +26,11 @@ export function realProgram(configHome: string) {
   } as const
 }
 
-export const modeFiles = {
-  'cmods/modes/propose.md': `---
+export const roleFiles = {
+  'cmods/roles/propose.md': `---
 description: plan before you build
 metadata:
-  modes:
+  roles:
     order: 1
     deny:
       - write: ["**", "!docs/plans/**"]
@@ -41,9 +41,9 @@ metadata:
 ---
 You are proposing.
 `,
-  'cmods/modes/build.md': `---
+  'cmods/roles/build.md': `---
 metadata:
-  modes:
+  roles:
     order: 2
     deny:
       - subagent: "*"
@@ -52,9 +52,9 @@ metadata:
 ---
 You are building.
 `,
-  'cmods/modes/commit.md': `---
+  'cmods/roles/commit.md': `---
 metadata:
-  modes:
+  roles:
     order: 3
     lasts: turn
     after:
