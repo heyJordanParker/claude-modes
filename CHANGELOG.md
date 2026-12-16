@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.2]
+
+- Roles steps aside for cmod-claude-code again, because that plugin keeps its name. Roles 3.0.1 drew a second role pill beside it.
+
 ## [3.0.1]
 
 - Roles steps aside for cmod-claudecode-ui, the new name of cmod-claude-code's plugin, so a session draws one role pill and one Roles view while it runs.
