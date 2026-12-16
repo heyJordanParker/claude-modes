@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.1]
+
+- Roles steps aside for cmod-claudecode-ui, the new name of cmod-claude-code's plugin, so a session draws one role pill and one Roles view while it runs.
+
 ## [3.0.0]
 
 - The plugin is Roles, named `roles`, from heyJordanParker/claude-roles. A role is what an agent does now: its instructions, what it refuses and asks about, its hook scripts, and the rulebook rules scoped to it.
