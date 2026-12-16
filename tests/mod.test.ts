@@ -6,6 +6,7 @@ import { claudeCodeOf } from '../node_modules/@cmodjs/core/testing/claude-code.j
 import { testMod } from '../node_modules/@cmodjs/core/testing.js'
 import { modes } from '../src/mod.js'
 import type { ListedRule } from '../types/index.js'
+import { modesOf } from '../cli/src/modes.ts'
 import { modeFiles, realProgram, temporaryFolder, writeFiles } from './program.js'
 
 const rulebook = { name: 'rulebook/Rules', mod: 'rulebook', methods: { rules: () => [] } } as const
@@ -17,9 +18,10 @@ type Given = {
   readonly rulebook?: typeof rulebook & { readonly isStarted?: false }
   readonly agentType?: string
   readonly isStarted?: false
+  readonly withClaudeCodeUi?: true
 }
 
-async function started({ files = {}, claudeFiles = {}, defaultMode, rulebook: rules = rulebook, agentType, isStarted }: Given = {}) {
+async function started({ files = {}, claudeFiles = {}, defaultMode, rulebook: rules = rulebook, agentType, isStarted, withClaudeCodeUi }: Given = {}) {
   const home = temporaryFolder()
   const project = temporaryFolder()
   writeFiles(home, files)
@@ -29,13 +31,14 @@ async function started({ files = {}, claudeFiles = {}, defaultMode, rulebook: ru
     options: defaultMode === undefined ? {} : { defaultMode },
     files: Object.fromEntries(Object.entries({ ...modeFiles, ...claudeFiles }).map(([path, text]) => [`/test/home/.claude/${path}`, text])),
     providers: [rules, program.provider],
+    ...(withClaudeCodeUi === undefined ? {} : { dependencies: { 'cmod-claude-code': {} } as never }),
   })
   tested.fakes.session.usage = listing(Object.keys(claudeFiles))
   if (isStarted !== false) {
     await tested.raise.beforeSessionStart({ source: 'startup', ...(agentType === undefined ? {} : { agentType }) })
     await tested.settle()
   }
-  return { tested, home, project, hooked: program.hooked }
+  return { tested, home, project, hooked: program.hooked, changes: program.changes, modesApi: modesOf(tested.providers[1]) }
 }
 
 function listing(paths: readonly string[]) {
@@ -420,4 +423,44 @@ test('the examples load with no problem, and their hooks answer as the README sa
   expect(tested.state.memory.definitions?.hooks.map(({ name }) => name)).toEqual(['no-revert', 'tests-after-edit'])
   expect(reset).toEqual({ decision: 'deny', reason: 'Reverting files throws away work that other agents may share. Fix forward instead.' })
   expect(status).toEqual({ decision: 'allow' })
+})
+
+test('another app reads the modes and the mode of a session through modes/Modes, and enters and cycles its mode', async () => {
+  const { tested, project, modesApi } = await started()
+
+  const view = await modesApi.modes(project)
+  expect(view.modes.map(({ name, order }) => `${order} ${name}`)).toEqual(['1 propose', '2 build', '3 commit'])
+  expect(view.modes[0]?.facts).toEqual(['refuses edits to ** except docs/plans/**', 'refuses git commit', 'refuses the WebSearch tool'])
+  expect(view.defaultMode).toBe('propose')
+  expect(await modesApi.current('test-session')).toEqual({ mode: 'propose', tab: null })
+
+  await modesApi.enter('test-session', 'commit')
+  expect(await tested.lines(BelowPrompt)).toEqual(['mode  commit'])
+  await modesApi.cycle('test-session')
+  expect((await modesApi.current('test-session')).mode).toBe('propose')
+  await expect(modesApi.enter('test-session', 'ship')).rejects.toThrow('"ship" is not a mode. The modes are propose, build, commit.')
+  await expect(modesApi.current('another-session')).rejects.toThrow('Session another-session does not run Modes now.')
+})
+
+test('modes/Modes tells a change for each mode entry, each tab, and each read of the mode files', async () => {
+  const { tested, project, changes, modesApi } = await started()
+  changes.length = 0
+
+  await tested.type('/mode')
+  await tested.fire('cmod.call', { to: 'modes', method: 'showTab', input: { title: 'Plan', markdown: '# Plan' } } as never)
+  await tested.settle()
+
+  expect(changes).toEqual([{ session: 'test-session' }, { session: 'test-session' }])
+  expect(await modesApi.current('test-session')).toEqual({ mode: 'build', tab: { title: 'Plan', markdown: '# Plan' } })
+  await tested.callTool('list_modes', {})
+  expect(changes.at(-1)).toEqual({ projectRoot: project })
+})
+
+test('while cmod-claude-code runs, it draws the mode pill and the Modes view, and the mode commands and hotkey stay', async () => {
+  const { tested, modesApi } = await started({ withClaudeCodeUi: true })
+
+  expect(await tested.lines(BelowPrompt)).toEqual([])
+  expect(await tested.type('/modes')).toEqual({})
+  await tested.hotkey('cycle')
+  expect((await modesApi.current('test-session')).mode).toBe('build')
 })

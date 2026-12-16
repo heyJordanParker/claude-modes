@@ -2,7 +2,7 @@ import { permissions } from '../node_modules/@cmodjs/core/jobs/permissions.js'
 import { prompt } from '../node_modules/@cmodjs/core/jobs/prompt.js'
 import { slashCommand } from '../node_modules/@cmodjs/core/jobs/slash-command.js'
 import { tool } from '../node_modules/@cmodjs/core/jobs/tool.js'
-import { defineMod, messageOf, sessions } from '../node_modules/@cmodjs/core/mod.js'
+import { defineMod, messageOf, mods, sessions, type View } from '../node_modules/@cmodjs/core/mod.js'
 import { option } from '../node_modules/@cmodjs/core/options.js'
 import { resolve } from '../node_modules/@cmodjs/core/path.js'
 import { parseShell } from '../node_modules/@cmodjs/core/shell.js'
@@ -11,11 +11,12 @@ import { connect } from './connection.js'
 import { modeCommands, nextMode } from './jobs/mode-commands.js'
 import { factsOf, modeOffers, modeRules, modeTransitions } from './jobs/mode-gates.js'
 import { ruleModes } from './jobs/rule-modes.js'
-import { enterMode, modeNameOf, modeOf, rulesToTell, skillModeOf } from './mode-state.js'
+import { enterMode, modeNameOf, modeOf, onModeEntered, rulesToTell, skillModeOf } from './mode-state.js'
 import { rulesOf, type EntryCause } from './protocol.js'
 import { initialState, type ModesState } from './state.js'
 import { modesView } from './views/modes.js'
 import { modeWidget } from './widgets/mode.js'
+import type { ModesView } from '../types/index.js'
 
 type Fields = Readonly<Record<string, unknown>>
 
@@ -51,6 +52,18 @@ function listOfModes(state: ModesState): string {
   ].join('\n')
 }
 
+function modesViewOf(state: ModesState, defaultMode: string): ModesView {
+  const definitions = state.memory.definitions
+  const names = (definitions?.modes ?? []).map(({ name }) => name)
+  return {
+    modes: (definitions?.modes ?? []).map((mode) => ({ name: mode.name, description: mode.description, ...(mode.color === undefined ? {} : { color: mode.color }), order: mode.order, facts: factsOf(mode) })),
+    hooks: (definitions?.hooks ?? []).map(({ name, events, modes: names }) => ({ name, events: [...events], modes: [...names] })),
+    problems: [...(state.memory.failure === '' ? [] : [{ source: 'modes', message: state.memory.failure }]), ...(definitions?.problems ?? []).map(({ source, message }) => ({ source, message }))],
+    folders: [...(definitions?.folders ?? [])],
+    defaultMode: names.includes(defaultMode) ? defaultMode : (names[0] ?? ''),
+  }
+}
+
 export const modes = defineMod({
   name: 'modes',
   state: initialState,
@@ -61,7 +74,8 @@ export const modes = defineMod({
     cycle: { title: 'Switch to the next mode', default: 'shift+tab' },
   },
 
-  setup(mod) {
+  async setup(mod) {
+    const stepsAside = await mods.isLoaded('cmod-claude-code')
     const defaultMode = () => mod.options.defaultMode
     const link = connect(mod)
     const commands = mod.use(modeCommands())
@@ -89,8 +103,13 @@ export const modes = defineMod({
     }
     const toastFailure = (mode: string, failure: string | undefined) => void (failure === undefined || mod.toast.error(`Modes could not enter ${mode}`, { description: failure }))
 
-    const view = mod.views.add(modesView((mode) => toastFailure(mode, enter(mode, { kind: 'command', name: 'panel' })), defaultMode))
-    mod.widgets.add(modeWidget(() => toastFailure('the next mode', cycle('band'))))
+    const enterFromPanel = (mode: string) => enter(mode, { kind: 'command', name: 'panel' })
+    const cycleFromBand = () => cycle('band')
+    let view: View | undefined
+    if (!stepsAside) {
+      view = mod.views.add(modesView((mode) => toastFailure(mode, enterFromPanel(mode)), defaultMode))
+      mod.widgets.add(modeWidget(() => toastFailure('the next mode', cycleFromBand())))
+    }
     mod.hotkeys.cycle.onPress(() => toastFailure('the next mode', cycle('hotkey')))
 
     mod.use(
@@ -122,7 +141,7 @@ export const modes = defineMod({
         name: 'modes',
         description: 'Show or hide the Modes view: the modes, the hook scripts, and their problems',
         immediate: true,
-        reply: () => view.toggle({ focus: true }),
+        reply: () => view?.toggle({ focus: true }),
       }),
     )
 
@@ -135,6 +154,7 @@ export const modes = defineMod({
         await link.refresh()
         mod.state.memory.failure = ''
         syncCommands()
+        link.changed({ projectRoot: sessions.current.project })
       } catch (error) {
         mod.state.memory.failure = `Modes could not read the modes: ${messageOf(error)}`
       }
@@ -267,6 +287,16 @@ export const modes = defineMod({
     })
     sessions.current.onNotification((notification) => runHooks('Notification', notification, { message: notification.text }))
     link.onChange(() => refresh())
+    onModeEntered(mod, () => link.changed({ session: sessions.current.id }))
+    link.answer({
+      modes: () => modesViewOf(mod.state, defaultMode()),
+      current: () => {
+        const { modeTab } = mod.state.memory
+        return { mode: mod.state.session.modes.main ?? null, tab: modeTab === null ? null : { title: modeTab.title, markdown: modeTab.markdown } }
+      },
+      enter: enterFromPanel,
+      cycle: cycleFromBand,
+    })
 
     void refresh()
 
@@ -281,10 +311,12 @@ export const modes = defineMod({
       showTab: async ({ title, markdown }: { readonly title: string; readonly markdown: string }) => {
         mod.state.memory.modeTab = { title, markdown }
         mod.state.session.tab = 'mode'
+        link.changed({ session: sessions.current.id })
         return {}
       },
       hideTab: async () => {
         mod.state.memory.modeTab = null
+        link.changed({ session: sessions.current.id })
         return {}
       },
     }

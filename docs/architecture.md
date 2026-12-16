@@ -9,7 +9,7 @@ Claude Code
     │  switches modes: commands, shift+tab, Skills, Agents, transitions, lasts: turn
     │  decides each tool call against the current mode's rules (cmod's permissions job)
     │  gives Claude the mode's rules (cmod's prompt job)
-    │  draws the Mode widget and the Modes view, answers other mods
+    │  draws the Mode widget and the Modes view, unless cmod-claude-code runs, answers other mods
     │  answers rulebook's Check with the rules outside each agent's mode
     │
     │  reads the mode files (cmod's fs.find) and each Agent's and Skill's modes.mode metadata (agents.list, skills.list)
@@ -18,7 +18,8 @@ Claude Code
     ▼
 claude-modes serve                cli/, one for the computer (cmod's singleInstance program)
 ├── definitions                   hook scripts, per project
-└── engine                        runs hook scripts
+├── engine                        runs hook scripts
+└── modes                         modes/Modes, asks the session's mod for each answer
 ```
 
 ## Why two parts
@@ -40,6 +41,10 @@ cmod's `prompt` job gives Claude the mode's rules at the start of the conversati
 ## Talking to the program
 
 The program opens no port. It connects to `cmod serve` with cmod's `connect()` and provides `modes/Program`, whose `hooks` and `hook` methods the mod calls through the program job's `provider`. `cmod serve` carries every call over its own socket, so no other process and no web page runs your hook scripts. The program keeps each project's hook scripts and each project's hook failures apart, because one copy serves every project.
+
+## modes/Modes for other apps
+
+The program also provides `modes/Modes`, so cmod-claude-code, Herdr, and the browser draw Modes for any session. The program holds no session's state, so each method asks the mods with `ask`: `Modes`, `Current`, `Enter`, and `Cycle` on `modes/Program`, each matched to one project or one session. The mod in that session answers from its own state, as a language server asks its client with `workspace/configuration`. The mod calls `changed` on `modes/Program` after each mode entry, tab change, and read of the mode files, and the program tells it on `modes/Modes` as `Change`. The mod listens again at each `cmod/Providers` `Change` for `modes/Program`, because a restarted program is a new provider.
 
 ## The key binding
 

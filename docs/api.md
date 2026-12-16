@@ -41,3 +41,18 @@ export const review = defineMod({
 ```
 
 A UI that needs more than Markdown, such as its own view or a widget, belongs in your mod, which reads the mode through `current`.
+
+## modes/Modes, for an app that draws Modes
+
+An app that draws Modes outside one session's mod, such as cmod-claude-code in Claude Code, Herdr, or the browser, calls the `modes/Modes` interface through cmod's `providers`. The `claude-modes` program provides it for the whole computer, and types it in Modes' `types/index.d.ts`:
+
+| Method | Answer |
+| --- | --- |
+| `modes(projectRoot)` | each mode's `name`, `description`, `color`, `order`, and `facts`, the hook scripts, the problems, the folders, and the mode new sessions start in |
+| `current(session)` | `{ mode, tab }`: the session's mode, or `null`, and the tab `showTab` set, or `null` |
+| `enter(session, mode)` | enters the mode, as a press in the Modes view does |
+| `cycle(session)` | enters the next mode, as a press on the mode pill does |
+
+`Change { session }` is told when a session's mode or tab changes, and `Change { projectRoot }` when Modes reads a project's mode files again. Each method answers from the mod in a running session, so a session that does not run Modes, or a project no running session is in, rejects with the reason.
+
+While cmod-claude-code runs in a session, Modes adds no Mode widget and no Modes view there, so turning cmod-claude-code on or off in /plugin swaps between the two. `/mode`, `/modes`, and shift+tab stay in Modes.

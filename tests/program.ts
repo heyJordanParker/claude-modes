@@ -6,8 +6,10 @@ export { temporaryFolder, writeFiles } from '../cli/tests/fixtures.ts'
 export function realProgram(configHome: string) {
   const engine = createEngine(createCatalog(configHome))
   const hooked: string[] = []
+  const changes: object[] = []
   return {
     hooked,
+    changes,
     provider: {
       name: 'modes/Program',
       mod: 'modes',
@@ -18,6 +20,7 @@ export function realProgram(configHome: string) {
           hooked.push(request.event)
           return engine.hook(request)
         },
+        changed: (change: object) => void changes.push(change),
       },
     },
   } as const

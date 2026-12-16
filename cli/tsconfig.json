@@ -23,5 +23,5 @@
     "typeRoots": ["../.claude-plugin/types", "./node_modules/@types"],
     "types": ["bun", "claude-code"]
   },
-  "include": ["src", "tests", "../src/protocol.ts"]
+  "include": ["src", "tests", "../src/protocol.ts", "../types/index.d.ts"]
 }
