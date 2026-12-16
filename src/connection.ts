@@ -65,6 +65,7 @@ export function connect(mod: Mod<ModesState>): Connection {
           program.beforeEnter(session, ({ mode }) => refusal(answers.enter(mode))),
           program.beforeCycle(session, () => refusal(answers.cycle())),
         ]
+        await program.changed({ session: sessions.current.id, projectRoot: sessions.current.project })
       }
       const logFailure = (step: string) => (error: unknown) => mod.log(`Modes could not ${step}: ${messageOf(error)}`, { level: 'warning' })
       void listen().catch(logFailure('answer modes/Modes'))

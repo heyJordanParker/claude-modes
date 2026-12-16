@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.4.1]
+
+- `modes/Modes` tells `Change { session, projectRoot }` once a session's Modes starts answering, so an app that asked before it was ready asks again at once instead of retrying on a timer.
+
 ## [2.4.0]
 
 - Claude Code, Herdr, and the browser can draw Modes for any session through the `modes/Modes` interface: the modes, the session's mode and tab, entering a mode, and cycling to the next one.
