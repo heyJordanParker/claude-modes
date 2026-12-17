@@ -10,12 +10,12 @@ export function roleWidget(cycle: () => void): WidgetInit<RolesState> {
     title: 'Role',
     areas: [BelowPrompt, AbovePrompt],
     render: (mod) => {
-      const { main } = mod.state.session.roles
-      if (main === undefined) return undefined
-      const color = roleOf(mod.state, undefined)?.color
+      const role = roleOf(mod.state, undefined)
+      if (role === undefined) return undefined
+      const { name, color } = role
       return (
-        <Button key="role" plain label={`role: ${main}`} onPress={cycle}>
-          <Text dimColor>role</Text> {color === undefined ? <Badge>{main}</Badge> : <Badge color={color}>{main}</Badge>}
+        <Button key="role" plain label={`role: ${name}`} onPress={cycle}>
+          <Text dimColor>role</Text> {color === undefined ? <Badge>{name}</Badge> : <Badge color={color}>{name}</Badge>}
         </Button>
       )
     },

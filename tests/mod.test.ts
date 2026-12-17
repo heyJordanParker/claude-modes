@@ -400,6 +400,17 @@ test('Claude reads why Roles could not read the roles when it never read them', 
   expect(listed.result).toBe(["No roles are defined. A role is a Markdown file in ~/.claude/cmods/roles/ or a project's .claude/cmods/roles/.", '', 'Problems:', '- Roles could not read the roles: claude-roles stopped'].join('\n'))
 })
 
+test('a session saved in a role whose file is gone shows no role and refuses nothing', async () => {
+  const { tested, project, rolesApi } = await started()
+  tested.state.session.roles = { main: 'locked', agents: {} }
+
+  const edit = await tested.fire('tool.check', check('Write', { file_path: join(project, 'src/app.ts'), content: 'x' }), { decision: 'allow' })
+
+  expect(edit).toEqual({ decision: 'allow' })
+  expect(await tested.lines(BelowPrompt)).toEqual([])
+  expect((await rolesApi.current('test-session')).role).toBeNull()
+})
+
 test('a session with no role yet, such as one Roles was installed into, starts in the starting role at its next prompt', async () => {
   const { tested } = await started({ defaultRole: 'build', isStarted: false })
 
