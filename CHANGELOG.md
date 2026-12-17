@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.3]
+
+- A session saved in a role whose file is gone shows no role below the prompt or through `roles/Roles`. Such a session refuses nothing, and it showed the old role's name before.
+
 ## [3.0.2]
 
 - Roles steps aside for cmod-claude-code again, because that plugin keeps its name. Roles 3.0.1 drew a second role pill beside it.

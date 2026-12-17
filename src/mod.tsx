@@ -292,7 +292,7 @@ export const roles = defineMod({
       roles: () => rolesViewOf(mod.state, defaultRole()),
       current: () => {
         const { roleTab } = mod.state.memory
-        return { role: mod.state.session.roles.main ?? null, tab: roleTab === null ? null : { title: roleTab.title, markdown: roleTab.markdown } }
+        return { role: roleOf(mod.state, undefined)?.name ?? null, tab: roleTab === null ? null : { title: roleTab.title, markdown: roleTab.markdown } }
       },
       enter: enterFromPanel,
       cycle: cycleFromBand,
