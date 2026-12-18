@@ -10,8 +10,8 @@
       "description": "Define your own roles and hooks for Claude Code in Markdown and TypeScript files, and switch roles with one key.",
       "source": {
         "source": "archive",
-        "url": "https://github.com/heyJordanParker/claude-roles/releases/download/v3.0.3/roles-3.0.3.zip",
-        "sha256": "4df18a82b19e483db58266331192e5b2b502a3dcdb47d19ac435de0c791976fd"
+        "url": "https://github.com/heyJordanParker/claude-roles/releases/download/v3.0.4/roles-3.0.4.zip",
+        "sha256": "377c099494ebc08d8d7c44f9ff27e14aedf5b5371c21476a4ead001b8f165664"
       }
     },
     {
