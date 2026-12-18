@@ -33,7 +33,7 @@ export function roleCommands(): Job<RoleCommands, RolesState> {
                 description: role.description === '' ? `Switch to the ${role.name} role` : `Switch to the ${role.name} role: ${role.description}`,
                 immediate: true,
                 reply: async () => {
-                  if (!mod.state.memory.definitions?.roles.some(({ name }) => name === role.name)) return `/${role.name} no longer applies: its role file is gone.`
+                  if (!mod.state.project.definitions?.roles.some(({ name }) => name === role.name)) return `/${role.name} no longer applies: its role file is gone.`
                   try {
                     enterRole(mod, role.name, undefined, { kind: 'command', name: role.name })
                     return undefined

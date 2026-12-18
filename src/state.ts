@@ -4,7 +4,6 @@ export type Tab = 'role' | 'settings'
 
 export type RolesState = {
   memory: {
-    definitions: Definitions | null
     roleTab: { readonly title: string; readonly markdown: string } | null
     failure: string
   }
@@ -15,11 +14,13 @@ export type RolesState = {
     told: Record<string, string>
     entries: RoleEntry[]
   }
+  project: {
+    definitions: Definitions | null
+  }
 }
 
 export const initialState: RolesState = {
   memory: {
-    definitions: null,
     roleTab: null,
     failure: '',
   },
@@ -29,5 +30,8 @@ export const initialState: RolesState = {
     previous: null,
     told: {},
     entries: [],
+  },
+  project: {
+    definitions: null,
   },
 }

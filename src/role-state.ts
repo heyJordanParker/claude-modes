@@ -11,7 +11,7 @@ export function roleNameOf(state: RolesState, agentId: string | undefined): stri
 
 export function roleOf(state: RolesState, agentId: string | undefined): RoleSpec | undefined {
   const name = roleNameOf(state, agentId)
-  return state.memory.definitions?.roles.find((role) => role.name === name)
+  return state.project.definitions?.roles.find((role) => role.name === name)
 }
 
 const enteredListeners = new WeakMap<RolesMod, () => void>()
@@ -22,12 +22,12 @@ export function onRoleEntered(mod: RolesMod, listener: () => void): void {
 
 export function enterRole(mod: RolesMod, role: string, agentId: string | undefined, cause: EntryCause): void {
   const { state } = mod
-  const names = state.memory.definitions?.roles.map(({ name }) => name) ?? []
+  const names = state.project.definitions?.roles.map(({ name }) => name) ?? []
   if (!names.includes(role)) throw new Error(`"${role}" is not a role. The roles are ${names.join(', ') || 'not defined yet'}.`)
   const { roles } = state.session
   const current = agentId === undefined ? roles.main : roles.agents[agentId]
   if (current === role) return
-  const deniedTools = (name: string | undefined) => JSON.stringify(state.memory.definitions?.roles.find((each) => each.name === name)?.deny.filter(({ tool }) => tool !== undefined) ?? [])
+  const deniedTools = (name: string | undefined) => JSON.stringify(state.project.definitions?.roles.find((each) => each.name === name)?.deny.filter(({ tool }) => tool !== undefined) ?? [])
   const before = roleNameOf(state, agentId)
   const changesTools = before !== undefined && deniedTools(before) !== deniedTools(role)
   if (agentId === undefined) {
@@ -42,7 +42,7 @@ export function enterRole(mod: RolesMod, role: string, agentId: string | undefin
 }
 
 export function skillRoleOf(state: RolesState, skill: string): string | undefined {
-  const skillRoles = state.memory.definitions?.skillRoles ?? {}
+  const skillRoles = state.project.definitions?.skillRoles ?? {}
   return skillRoles[skill] ?? skillRoles[skill.slice(skill.lastIndexOf(':') + 1)]
 }
 

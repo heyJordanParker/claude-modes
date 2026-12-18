@@ -34,8 +34,8 @@ function filesOf(name: string, input: Fields, cwd: string): { readonly read: rea
 }
 
 function listOfRoles(state: RolesState): string {
-  const defined = state.memory.definitions?.roles ?? []
-  const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.memory.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
+  const defined = state.project.definitions?.roles ?? []
+  const problems = [...(state.memory.failure === '' ? [] : [`- ${state.memory.failure}`]), ...(state.project.definitions?.problems ?? []).map(({ source, message }) => `- ${source}: ${message}`)]
   const problemLines = problems.length === 0 ? [] : ['', 'Problems:', ...problems]
   if (defined.length === 0) return ['No roles are defined. A role is a Markdown file in ~/.claude/cmods/roles/ or a project\'s .claude/cmods/roles/.', ...problemLines].join('\n')
   const { main, agents } = state.session.roles
@@ -53,7 +53,7 @@ function listOfRoles(state: RolesState): string {
 }
 
 function rolesViewOf(state: RolesState, defaultRole: string): RolesView {
-  const definitions = state.memory.definitions
+  const definitions = state.project.definitions
   const names = (definitions?.roles ?? []).map(({ name }) => name)
   return {
     roles: (definitions?.roles ?? []).map((role) => ({ name: role.name, description: role.description, ...(role.color === undefined ? {} : { color: role.color }), order: role.order, facts: factsOf(role) })),
@@ -97,7 +97,7 @@ export const roles = defineMod({
       }
     }
     const cycle = (by: string) => {
-      const role = nextRole(mod.state.memory.definitions, mod.state.session.roles.main)
+      const role = nextRole(mod.state.project.definitions, mod.state.session.roles.main)
       if (role === undefined) return 'No roles yet. Add a role file to ~/.claude/cmods/roles/, such as review.md.'
       return enter(role, { kind: 'command', name: by })
     }
@@ -131,7 +131,8 @@ export const roles = defineMod({
         description: "List Roles' roles in order, with what each refuses, asks about, and enters, the role the session and each subagent is in, and each problem in the role files and hook scripts.",
         isDeferred: true,
         execute: async () => {
-          await refresh()
+          void refresh()
+          await rolesRead
           return listOfRoles(mod.state)
         },
       }),
@@ -146,17 +147,26 @@ export const roles = defineMod({
     )
 
     const syncCommands = () => {
-      const { definitions } = mod.state.memory
+      const { definitions } = mod.state.project
       if (definitions !== null) commands.sync(definitions)
     }
+    let rolesRead: Promise<unknown> = Promise.resolve()
     const read = async () => {
+      const roles = link.readRoles()
+      rolesRead = roles.catch(() => undefined)
       try {
-        await link.refresh()
-        mod.state.memory.failure = ''
+        await roles
         syncCommands()
-        link.changed({ projectRoot: sessions.current.project })
       } catch (error) {
         mod.state.memory.failure = `Roles could not read the roles: ${messageOf(error)}`
+        return
+      }
+      try {
+        await link.readScripts()
+        mod.state.memory.failure = ''
+        link.changed({ projectRoot: sessions.current.project })
+      } catch (error) {
+        mod.state.memory.failure = `Roles could not read the hook scripts: ${messageOf(error)}`
       }
     }
     let reading: Promise<void> | undefined
@@ -175,7 +185,9 @@ export const roles = defineMod({
       return rereading
     }
     const definitionsRead = async () => {
-      if (mod.state.memory.definitions === null) await (reading ?? refresh())
+      if (mod.state.project.definitions !== null) return
+      if (reading === undefined) void refresh()
+      await rolesRead
     }
     const enterAs = (role: string | undefined, agentId: string | undefined, cause: EntryCause) => {
       if (role !== undefined) enterRole(mod, role, agentId, cause)
@@ -183,7 +195,7 @@ export const roles = defineMod({
 
     const runHooks = async (name: string, place: { readonly task?: string | undefined; readonly agentType?: string | undefined; readonly cwd?: string | undefined }, fields: Fields, commandLines: readonly (readonly string[])[] = []) => {
       const role = roleNameOf(mod.state, place.task)
-      const hooks = mod.state.memory.definitions?.hooks ?? []
+      const hooks = mod.state.project.definitions?.hooks ?? []
       if (!hooks.some(({ events, roles: names }) => events.includes(name) && (names.length === 0 || (role !== undefined && names.includes(role))))) return []
       const cwd = place.cwd ?? sessions.current.cwd
       const input = {
@@ -210,7 +222,7 @@ export const roles = defineMod({
     })
 
     const startRole = (agentType: string | undefined) => {
-      const definitions = mod.state.memory.definitions
+      const definitions = mod.state.project.definitions
       if (mod.state.session.roles.main !== undefined || definitions === null) return
       const fromAgent = agentType === undefined ? undefined : definitions.agentRoles[agentType]
       const names = definitions.roles.map(({ name }) => name)
@@ -248,7 +260,7 @@ export const roles = defineMod({
       if (startedTasks.has(message.task)) return undefined
       startedTasks.add(message.task)
       const agentType = message.agentType
-      if (agentType !== undefined) enterAs(mod.state.memory.definitions?.agentRoles[agentType], message.task, { kind: 'agent', name: agentType })
+      if (agentType !== undefined) enterAs(mod.state.project.definitions?.agentRoles[agentType], message.task, { kind: 'agent', name: agentType })
       const { note } = answersOf([...(await runHooks('SubagentStart', message, { agent_type: agentType })), ...toldRules(message.task, true)])
       return note === undefined ? undefined : { note }
     })
@@ -306,7 +318,7 @@ export const roles = defineMod({
         enterRole(mod, role, agentId, { kind: 'mod', name: by })
         return { role }
       },
-      roles: async () => ({ roles: (mod.state.memory.definitions?.roles ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
+      roles: async () => ({ roles: (mod.state.project.definitions?.roles ?? []).map(({ name, description, order }) => ({ name, description, order })) }),
       entries: async () => ({ entries: mod.state.session.entries.map(({ role, agentId, cause, at }) => ({ role, cause: causeText(cause), at, ...(agentId === undefined ? {} : { agentId }) })) }),
       showTab: async ({ title, markdown }: { readonly title: string; readonly markdown: string }) => {
         mod.state.memory.roleTab = { title, markdown }
