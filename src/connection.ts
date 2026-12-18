@@ -1,13 +1,14 @@
 import { program } from '../node_modules/@cmodjs/core/jobs/program.js'
-import { agents, fs, messageOf, providers, sessions, skills, type Mod, type Subscription } from '../node_modules/@cmodjs/core/mod.js'
+import { agents, fs, messageOf, providers, sessions, skills, type AgentInfo, type FileMatch, type Mod, type SkillInfo, type Subscription } from '../node_modules/@cmodjs/core/mod.js'
 import type { RolesSession, RolesView } from '../types/index.js'
 import { definitionsOf } from './definitions.js'
-import type { Effect, HookRequest, RolesChange } from './protocol.js'
+import type { Definitions, Effect, HookRequest, HookScripts, RolesChange } from './protocol.js'
 import type { RolesState } from './state.js'
 
 export type Connection = {
   hook(event: string, input: Readonly<Record<string, unknown>>, context: HookRequest['context']): Promise<readonly Effect[]>
-  refresh(): Promise<void>
+  readRoles(): Promise<void>
+  readScripts(): Promise<void>
   onChange(listener: () => unknown): void
   answer(answers: RolesAnswers): void
   changed(change: RolesChange): void
@@ -26,22 +27,28 @@ export function connect(mod: Mod<RolesState>): Connection {
   const claudeRoles = mod.use(program({ command: ['claude-roles', 'serve'], singleInstance: true }))
   const provider = () => claudeRoles.provider('roles/Program')
   const folders = () => ['~/.claude/cmods/roles', `${sessions.current.project}/.claude/cmods/roles`]
+  let read: { readonly files: readonly FileMatch[]; readonly agentTypes: readonly AgentInfo[]; readonly skillFiles: readonly SkillInfo[] } | undefined
+  const save = (definitions: Definitions) => {
+    if (JSON.stringify(definitions) !== JSON.stringify(mod.state.project.definitions)) mod.state.project.definitions = definitions
+  }
 
   const connection: Connection = {
     async hook(event, input, context) {
-      const roles = (mod.state.memory.definitions?.roles ?? []).map(({ name }) => name)
+      const roles = (mod.state.project.definitions?.roles ?? []).map(({ name }) => name)
       const answer = await (await provider()).hook({ projectRoot: sessions.current.project, roles, event, input, context })
-      if (answer.version !== mod.state.memory.definitions?.version) await connection.refresh()
+      if (answer.version !== mod.state.project.definitions?.version) await connection.readScripts()
       return answer.effects
     },
-    async refresh() {
-      const [scripts, files, agentTypes, skillFiles] = await Promise.all([
-        (await provider()).hooks(sessions.current.project),
-        fs.find(folders().map((folder) => `${folder}/*.md`)),
-        agents.list(),
-        skills.list(),
-      ])
-      mod.state.memory.definitions = definitionsOf(scripts, files, agentTypes, skillFiles)
+    async readRoles() {
+      const [files, agentTypes, skillFiles] = await Promise.all([fs.find(folders().map((folder) => `${folder}/*.md`)), agents.list(), skills.list()])
+      read = { files, agentTypes, skillFiles }
+      save(definitionsOf(scriptsOf(mod.state.project.definitions), files, agentTypes, skillFiles))
+    },
+    async readScripts() {
+      if (read === undefined) await connection.readRoles()
+      const scripts = await (await provider()).hooks(sessions.current.project)
+      const { files, agentTypes, skillFiles } = read ?? { files: [], agentTypes: [], skillFiles: [] }
+      save(definitionsOf(scripts, files, agentTypes, skillFiles))
     },
     onChange(listener) {
       let watch = fs.onChange({ path: folders() }, listener)
@@ -80,4 +87,10 @@ export function connect(mod: Mod<RolesState>): Connection {
     },
   }
   return connection
+}
+
+function scriptsOf(definitions: Definitions | null): HookScripts {
+  if (definitions === null) return { version: 0, hooks: [], problems: [], folders: [] }
+  const { version, hooks, folders } = definitions
+  return { version, hooks, problems: [], folders }
 }

@@ -5,7 +5,8 @@ import type { RoleSpec } from '../protocol.js'
 import type { RolesState } from '../state.js'
 
 export function SettingsTab({ mod, enter, defaultRole }: { readonly mod: Mod<RolesState>; readonly enter: (role: string) => void; readonly defaultRole: string }): JSX.Element {
-  const { definitions, failure } = mod.state.memory
+  const { definitions } = mod.state.project
+  const { failure } = mod.state.memory
   const { roles } = mod.state.session
   if (definitions === null) return <Text dimColor>{failure === '' ? 'Loading the roles…' : failure}</Text>
 

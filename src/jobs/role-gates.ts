@@ -10,7 +10,7 @@ const targetKeys = ['command', 'read', 'write', 'fetch', 'subagent', 'tool', 'sk
 const offerKeys = { tool: 'tool', skill: 'skill', agentType: 'subagent' } as const
 
 export function roleRules(state: RolesState): PermissionRules<RolesState> {
-  const roles = state.memory.definitions?.roles ?? []
+  const roles = state.project.definitions?.roles ?? []
   const rulesOf = (gates: (role: RoleSpec) => readonly Gate[], verb: string) =>
     roles.flatMap((role) =>
       gates(role).map(({ reason, ...target }): Rule<RolesState> => {

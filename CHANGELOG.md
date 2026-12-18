@@ -1,5 +1,10 @@
 # Changelog
 
+## [3.0.4]
+
+- A session in a role refuses what its role refuses on the first tool call after a plugin reload, and its first prompt note names the role. Roles keeps the role files it read for each project, so a reload, and a new session in that project, starts from them at once.
+- Roles reads the role files without the claude-roles program. A slow or stopped program delays only the hook scripts, so a new session still starts in its starting role, or its Agent's role, at its first prompt, and `list_roles` answers at once.
+
 ## [3.0.3]
 
 - A session saved in a role whose file is gone shows no role below the prompt or through `roles/Roles`. Such a session refuses nothing, and it showed the old role's name before.

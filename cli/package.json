@@ -1,6 +1,6 @@
 {
   "name": "claude-roles",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "The Roles program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
