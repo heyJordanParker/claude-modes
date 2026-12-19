@@ -80,7 +80,7 @@ export const roles = defineMod({
     const link = connect(mod)
     const commands = mod.use(roleCommands())
     mod.use(permissions(roleRules))
-    mod.use(roleOffers())
+    const offers = mod.use(roleOffers())
     mod.use(roleTransitions())
     mod.use(ruleRoles())
     mod.use(prompt({ name: 'Role', prompt: (_input, current) => {
@@ -146,9 +146,10 @@ export const roles = defineMod({
       }),
     )
 
-    const syncCommands = () => {
+    const syncRoles = () => {
       const { definitions } = mod.state.project
       if (definitions !== null) commands.sync(definitions)
+      offers.sync()
     }
     let rolesRead: Promise<unknown> = Promise.resolve()
     const read = async () => {
@@ -156,7 +157,7 @@ export const roles = defineMod({
       rolesRead = roles.catch(() => undefined)
       try {
         await roles
-        syncCommands()
+        syncRoles()
       } catch (error) {
         mod.state.memory.failure = `Roles could not read the roles: ${messageOf(error)}`
         return

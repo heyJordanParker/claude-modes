@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.5]
+
+- Roles hears Claude Code's tool, Skill, and Agent type offers only while a role refuses one. A project with no such role no longer waits on Roles for each offer, which took 785 ms an offer on a busy session.
+
 ## [3.0.4]
 
 - A session in a role refuses what its role refuses on the first tool call after a plugin reload, and its first prompt note names the role. Roles keeps the role files it read for each project, so a reload, and a new session in that project, starts from them at once.

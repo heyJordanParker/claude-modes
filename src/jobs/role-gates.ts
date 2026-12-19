@@ -1,7 +1,7 @@
 import { afterCall } from '../../node_modules/@cmodjs/core/jobs/context.js'
 import type { PermissionRules, Rule } from '../../node_modules/@cmodjs/core/jobs/permissions.js'
 import { decidePermission } from '../../node_modules/@cmodjs/core/jobs/permissions/decide-permission.js'
-import { messageOf, sessions, type Job, type Offer } from '../../node_modules/@cmodjs/core/mod.js'
+import { messageOf, sessions, type Job, type Offer, type Subscription } from '../../node_modules/@cmodjs/core/mod.js'
 import { enterRole, roleNameOf, roleOf } from '../role-state.js'
 import type { Gate, RoleSpec, Patterns, Target } from '../protocol.js'
 import type { RolesState } from '../state.js'
@@ -21,13 +21,29 @@ export function roleRules(state: RolesState): PermissionRules<RolesState> {
   return { deny: rulesOf(({ deny }) => deny.filter((gate) => !isOffered(gate)), 'refuses'), ask: rulesOf(({ ask }) => ask, 'asks before') }
 }
 
-export function roleOffers(): Job<void, RolesState> {
+export type RoleOffers = {
+  sync(): void
+}
+
+export function roleOffers(): Job<RoleOffers, RolesState> {
   return (job) => {
-    sessions.current.agents.beforeOffer((offer) => {
-      const refuse = offerRefusal(job.mod.state, offer)
-      return refuse === undefined ? undefined : { refuse }
-    })
+    let heard: Subscription | undefined
+    const sync = () => {
+      const refusesOffers = job.mod.state.project.definitions?.roles.some(({ deny }) => deny.some(isOffered)) ?? false
+      if (refusesOffers && heard === undefined) {
+        heard = sessions.current.agents.beforeOffer((offer) => {
+          const refuse = offerRefusal(job.mod.state, offer)
+          return refuse === undefined ? undefined : { refuse }
+        })
+      }
+      if (!refusesOffers && heard !== undefined) {
+        heard.remove()
+        heard = undefined
+      }
+    }
+    sync()
     job.announce('role offers')
+    return { sync }
   }
 }
 
