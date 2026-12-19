@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.8]
+
+- Reading the roles of a project, or the role of a session, through roles/Roles asks one session instead of every session, so cmod serve no longer floods with Roles asks. Entering and cycling a role still reach every session.
+
 ## [3.0.7]
 
 - Roles installs and loads again with cmod 25.2.3. cmod now needs cmod-claude-code, and the roles marketplace lists it beside cmod, so Claude Code finds every dependency there.

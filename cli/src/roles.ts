@@ -1,10 +1,10 @@
 import type { RolesSession, RolesView } from '../../types/index.d.ts'
 
-type Program = { ask(event: 'Roles' | 'Current' | 'Enter' | 'Cycle', payload: object): Promise<unknown[]> }
+type Program = { ask(event: 'Roles' | 'Current' | 'Enter' | 'Cycle', payload: object, options?: { readonly first?: boolean }): Promise<unknown[]> }
 
 export function rolesOf(program: Program) {
   const answered = async (event: 'Roles' | 'Current', payload: object, missing: string): Promise<unknown> => {
-    const [answer] = await program.ask(event, payload)
+    const [answer] = await program.ask(event, payload, { first: true })
     if (answer === undefined) throw new Error(missing)
     return answer
   }

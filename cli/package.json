@@ -1,6 +1,6 @@
 {
   "name": "claude-roles",
-  "version": "3.0.7",
+  "version": "3.0.8",
   "description": "The Roles program: it runs the hook scripts.",
   "license": "MIT",
   "private": true,
@@ -27,6 +27,6 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "@cmodjs/core": "^21.4.1"
+    "@cmodjs/core": "^27.3.0"
   }
 }
