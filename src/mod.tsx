@@ -186,9 +186,11 @@ export const roles = defineMod({
       return rereading
     }
     const definitionsRead = async () => {
-      if (mod.state.project.definitions !== null) return
-      if (reading === undefined) void refresh()
-      await rolesRead
+      if (mod.state.project.definitions === null) {
+        if (reading === undefined) void refresh()
+        await rolesRead
+      }
+      offers.sync()
     }
     const enterAs = (role: string | undefined, agentId: string | undefined, cause: EntryCause) => {
       if (role !== undefined) enterRole(mod, role, agentId, cause)

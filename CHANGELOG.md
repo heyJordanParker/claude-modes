@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.0.6]
+
+- A new session in a project whose roles refuse a tool, Skill, or Agent type refuses its offers from the session's start again. Roles 3.0.5 started hearing offers only once it read the role files again, so a session that started from the roles Roles kept for its project offered and ran a refused tool at first.
+
 ## [3.0.5]
 
 - Roles hears Claude Code's tool, Skill, and Agent type offers only while a role refuses one. A project with no such role no longer waits on Roles for each offer, which took 785 ms an offer on a busy session.
