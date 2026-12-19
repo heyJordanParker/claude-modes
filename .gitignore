@@ -9,6 +9,7 @@ cli/dist/
 /docs/plans/
 /.claude/*
 !/.claude/CLAUDE.md
+!/.claude/agents/
 
 # tracer's per-repo disk cache
 .tracer-cache/
