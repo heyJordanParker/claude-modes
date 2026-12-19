@@ -8647,7 +8647,7 @@ function defineMod(definition) {
 
 // node_modules/@cmodjs/core/path.js
 import { basename as basename5, dirname as dirname3, extname, isAbsolute, join, normalize, relative, resolve as resolve8 } from "./cmod-vendor.js";
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/answers.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/answers.ts
 function answersOf(effects) {
   const texts = (keys, separator) => {
     const found = effects.flatMap((effect) => Object.entries(effect).flatMap(([key, text]) => keys.includes(key) ? [String(text)] : []));
@@ -8936,7 +8936,7 @@ function addressOf(line) {
   return;
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/protocol.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/protocol.ts
 var roleColors = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 var roleName = /^[A-Za-z0-9_-]{1,64}$/;
 function rulesOf(role) {
@@ -8945,7 +8945,7 @@ function rulesOf(role) {
 `);
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/definitions.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/definitions.ts
 var targetKeys2 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var roleKeys = new Set(["order", "color", "deny", "ask", "lasts", "after"]);
 function definitionsOf(scripts, files, agents, skills) {
@@ -9073,7 +9073,7 @@ function transitionOf(rule, where) {
   return { ...target, enter };
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/connection.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/connection.ts
 var refusal2 = (failure) => failure === undefined ? {} : { refuse: failure };
 function connect(mod) {
   const claudeRoles = mod.use(program({ command: ["claude-roles", "serve"], singleInstance: true }));
@@ -9146,7 +9146,7 @@ function scriptsOf(definitions) {
   return { version, hooks, problems: [], folders };
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/role-state.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/role-state.ts
 function roleNameOf(state, agentId) {
   const { roles } = state.session;
   return (agentId === undefined ? undefined : roles.agents[agentId]) ?? roles.main;
@@ -9196,7 +9196,7 @@ function rulesToTell(state, agentId, always) {
   return role;
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/jobs/role-commands.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/jobs/role-commands.ts
 var ownCommands = new Set(["role", "roles"]);
 function nextRole(definitions, current) {
   const names = definitions?.roles.map(({ name }) => name) ?? [];
@@ -9238,7 +9238,7 @@ function roleCommands() {
   };
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/jobs/role-gates.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/jobs/role-gates.ts
 var targetKeys3 = ["command", "read", "write", "fetch", "subagent", "tool", "skill"];
 var offerKeys = { tool: "tool", skill: "skill", agentType: "subagent" };
 function roleRules(state) {
@@ -9340,7 +9340,7 @@ function listOf2(patterns) {
   return typeof patterns === "string" ? [patterns] : patterns;
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/jobs/rule-roles.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/jobs/rule-roles.ts
 function offRules(state, check) {
   const role = roleNameOf(state, check.task);
   const off = check.rules.filter(({ metadata }) => typeof metadata["role"] === "string" && metadata["role"] !== role).map(({ id }) => [id, "off"]);
@@ -9366,7 +9366,7 @@ function ruleRoles() {
   };
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/state.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/state.ts
 var initialState = {
   memory: {
     roleTab: null,
@@ -9384,7 +9384,7 @@ var initialState = {
   }
 };
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/components/settings-tab.tsx
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/components/settings-tab.tsx
 function SettingsTab({ mod, enter, defaultRole }) {
   const { definitions } = mod.state.project;
   const { failure } = mod.state.memory;
@@ -9460,7 +9460,7 @@ function RoleLine({ role, isCurrent, enter }) {
   }, `    ${fact}`)));
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/views/roles.tsx
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/views/roles.tsx
 function rolesView(enter, defaultRole) {
   return {
     id: "roles",
@@ -9487,7 +9487,7 @@ function shownTab(mod) {
   return mod.state.memory.roleTab === null ? "settings" : mod.state.session.tab;
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/widgets/role.tsx
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/widgets/role.tsx
 function roleWidget(cycle) {
   return {
     id: "role",
@@ -9512,7 +9512,7 @@ function roleWidget(cycle) {
   };
 }
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/src/mod.tsx
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/src/mod.tsx
 var causeText = (cause) => cause.kind === "start" || cause.kind === "turn-end" ? cause.kind : `${cause.kind} ${cause.name}`;
 var commandsOf = (name, input) => name === "Bash" && typeof input["command"] === "string" ? parseShell(input["command"]).commands.map(({ argv }) => argv) : [];
 function filesOf(name, input, cwd) {
@@ -9829,7 +9829,7 @@ var roles = defineMod({
   }
 });
 
-// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-eKIsxu/release/hooks/register.ts
+// ../../../../../private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/cmod-publish-roles-X0uSPT/release/hooks/register.ts
 function register(addHook, options) {
   registerMod(addHook, roles, options);
   registerPermissionCheck(addHook);
