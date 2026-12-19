@@ -212,6 +212,30 @@ test('a role hides the tools its deny names, and a switch that changes them upda
   expect(invalidations()).toBe(afterBuild)
 })
 
+test('a session whose roles refuse no tool, Skill, or Agent type is never asked about an offer', async () => {
+  const noOfferGates = { 'cmods/roles/propose.md': '---\nmetadata:\n  roles:\n    deny:\n      - command: git push\n---\n', 'cmods/roles/build.md': '---\n---\n' }
+  const { tested } = await started({ claudeFiles: noOfferGates })
+  const heard = tested.calls.flatMap(({ args }) => {
+    const [request] = args as [{ readonly method?: string; readonly input?: { readonly subscriptions?: readonly { readonly event: string }[] } }]
+    return request?.method === 'cmod:watchBefore' ? [request.input?.subscriptions?.map(({ event }) => event) ?? []] : []
+  })
+
+  expect(heard.at(-1)).not.toContain('offer')
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)).toMatchObject({ isOffered: true })
+})
+
+test('a role file that starts refusing a tool mid-session refuses its offer once Roles reads the roles again', async () => {
+  const { tested } = await started({ claudeFiles: { 'cmods/roles/propose.md': '---\nmetadata:\n  roles:\n    order: 1\n---\n', 'cmods/roles/build.md': '---\n---\n' } })
+  const before = await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)
+
+  await tested.fakes.fs.write?.('/test/home/.claude/cmods/roles/propose.md', '---\nmetadata:\n  roles:\n    order: 1\n    deny:\n      - tool: WebSearch\n---\n')
+  await tested.callTool('list_roles', {})
+  await tested.settle()
+
+  expect(before).toMatchObject({ isOffered: true })
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)).toMatchObject({ isOffered: false })
+})
+
 test('a subagent is offered what its own role allows', async () => {
   const { tested } = await started({ claudeFiles: { 'agents/explorer.md': '---\nmetadata:\n  roles:\n    role: propose\n---\n' }, defaultRole: 'build' })
   const task = await tested.startSubagent({ title: 'Map the code', agentType: 'explorer' })
@@ -528,6 +552,7 @@ test('after a plugin reload, a session in a role refuses what the role refuses o
   expect(edit).toEqual({ decision: 'deny', reason: 'The propose role refuses edits to ** except docs/plans/**. Write plans only.' })
   expect(JSON.stringify(context)).toContain('Role: propose (plan before you build)')
   expect(listed.result).toContain('The session is in propose.')
+  expect(await claudeCodeOf(tested).fire('tool.offer', { tool: 'WebSearch' } as never)).toMatchObject({ isOffered: false })
 })
 
 test("a session started as an Agent starts in the Agent's role, and refuses what it refuses, while its claude-roles program never answers", async () => {
